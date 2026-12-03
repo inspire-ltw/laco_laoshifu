@@ -170,7 +170,7 @@ python scripts/package_lapdex.py --install dist/laco-laoshifu-lapdex-0.2.5.zip
 
 ## 先看三个使用案例
 
-知识案例展示同一输入下的两次回答，Office 案例展示按草案模板实际处理的文件，表情包案例展示如何按对话匹配原图。准确率与工时收益仍需通过试点衡量。 [Lapdex 验证范围](docs/usage.md#version)
+知识案例展示同一输入下的两次回答，Office 案例展示按草案模板实际处理的文件，表情包案例用画面细节从三个版本中挑出欢迎语的配图。准确率与工时收益仍需通过试点衡量。 [Lapdex 验证范围](docs/usage.md#version)
 
 ### 看懂数据里的行话，避免把检测位置当成温区
 
@@ -192,11 +192,13 @@ python scripts/package_lapdex.py --install dist/laco-laoshifu-lapdex-0.2.5.zip
 
 同一批次还处理了 Excel 和 PPT，共 3 份示例文件，均有逐文件检查记录。程序检查与视觉复核分别记录，复杂版式仍需实际查看。
 
-### 收工时回一张「下班啦」
+### 给新同事的欢迎语配图
 
-对话刚提到「今天收工了」。这时单发 `【表情包】`，就会按语境匹配「下班啦」并显示原图。
+`帮我写一句欢迎新同事进群的话，配上【表情包】「欢迎欢迎」里老师傅鼓掌、身边有花的那张。`
 
-<img src="skills/laoshifu-stickers/assets/12-下班啦.png" alt="老师傅表情包「下班啦」" width="180">
+> 欢迎加入！刚来遇到不熟悉的流程，随时在群里问。
+
+<img src="skills/laoshifu-stickers/assets/45-欢迎欢迎-02.png" alt="「欢迎欢迎」02 版，老师傅在花丛中鼓掌" width="180">
 
 原始回答、示例文件及出处可在案例页查看。 [查看全部十组案例](docs/examples/README.md)
 
