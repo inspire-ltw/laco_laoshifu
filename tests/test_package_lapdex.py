@@ -114,11 +114,17 @@ class PackagingTests(unittest.TestCase):
             self.assertIn("SKILL.md", source.namelist())
             self.assertLessEqual(sum(part.file_size for part in source.infolist()), 30 * package.MIB)
         self.assertEqual(manifest["version"], package.VERSION)
+        self.assertEqual(manifest["distribution"], "plaza")
+        self.assertTrue(all(Path(name).suffix.lower() not in package.WINDOWS_EXECUTABLE_SUFFIXES for name in payload))
+        self.assertIn("office_mode: read_only", payload["SKILL.md"].decode())
         self.assertFalse(package.INSTALL_FILES.intersection(payload))
         installed = package.install_archive(archive, self.temp / "技能")
         self.assertTrue((installed / package.RESOURCE_ROOT / "skills/laplace-office-standardize/scripts/office.py").is_file())
         with self.assertRaisesRegex(ValueError, "name/version"):
             package.validate_entry(payload["SKILL.md"], "0.0.0")
+        manifest["distribution"] = "full"
+        with self.assertRaisesRegex(ValueError, "distribution"):
+            package.read_archive(self.rewrite(archive, {package.MANIFEST_NAME: json.dumps(manifest).encode()}))
 
     def test_plaza_file_limits_and_legacy_releases(self):
         archive = package.build_archive(self.temp, plaza=True)
@@ -127,8 +133,44 @@ class PackagingTests(unittest.TestCase):
             package.read_archive(self.rewrite(archive, extra=additions))
         with self.assertRaisesRegex(ValueError, "Unsupported plaza entry"):
             package.read_archive(self.rewrite(archive, extra=[(".env", b"")]))
+        with self.assertRaisesRegex(ValueError, "Windows executable"):
+            package.read_archive(self.rewrite(archive, extra=[("references/new/tool.PS1", b"")]))
+        with self.assertRaisesRegex(ValueError, r"\.ps1"):
+            package.read_archive(ROOT / "dist/laco-laoshifu-plaza-0.3.0.zip")
         old = ROOT / "dist/laco-laoshifu-lapdex-0.2.5.zip"
         self.assertEqual(package.read_archive(old)[0]["version"], "0.2.5")
+
+    def test_full_to_plaza_upgrade_keeps_inspection_and_disables_native_commands(self):
+        skills = self.temp / "skills"
+        target = package.install_archive(ROOT / "dist/laco-laoshifu-lapdex-0.3.0.zip", skills)
+        self.assertTrue((target / package.OFFICE_WORKER).is_file())
+        personal = target / "notes.txt"
+        personal.write_text("keep")
+        archive = package.build_archive(self.temp, plaza=True)
+        package.install_archive(archive, skills, upgrade=True)
+        self.assertFalse((target / package.OFFICE_WORKER).exists())
+        self.assertEqual(personal.read_text(), "keep")
+        # A stale unmanaged file from manual unpacking must not enable a native task.
+        (target / package.OFFICE_WORKER).write_text("# stale")
+        office = [sys.executable, "-X", "utf8", "-B", str(target / package.OFFICE_SCRIPT)]
+        def run(*args):
+            return subprocess.run([*office, *map(str, args)], cwd=self.temp, encoding="utf-8", capture_output=True)
+        diagnosis = run("doctor")
+        self.assertEqual(diagnosis.returncode, 0, diagnosis.stderr)
+        self.assertEqual(json.loads(diagnosis.stdout)["office_mode"], "read_only")
+        self.assertIsNone(json.loads(diagnosis.stdout)["powershell"])
+        source = ROOT / "docs/examples/office/before"
+        output = self.temp / "proposed"
+        for cmd in [("inspect", source), ("apply", source, "--output", output, "--dry-run")]:
+            result = run(*cmd)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(len(json.loads(result.stdout)["files"]), 3)
+        for cmd in [("templates",), ("apply", source, "--output", output, "--pdf")]:
+            result = run(*cmd)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("完整安装包", result.stderr)
+        self.assertFalse(output.exists())
+        self.assertEqual(package.read_archive(self.build())[0]["distribution"], "full")
 
     def test_existing_build_and_install_are_preserved(self):
         archive = self.build()

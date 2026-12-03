@@ -14,6 +14,7 @@ import zipfile
 SPEC = importlib.util.spec_from_file_location('laplace_office', Path(__file__).with_name('office.py'))
 office = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(office)
+full_install = unittest.skipUnless(office.office_mode() == 'full', 'Native workflow requires the full package')
 
 
 def package(path, extras=None):
@@ -51,6 +52,34 @@ class OfficeTests(unittest.TestCase):
             self.assertEqual(office.powershell_execution_policy('selected-shell'), 'Restricted')
         self.assertEqual(run.call_args.args[0][0], 'selected-shell')
         self.assertTrue(run.call_args.args[0][-1].endswith(r'Microsoft.PowerShell.Security\Get-ExecutionPolicy'))
+
+    @full_install
+    def test_worker_view_compares_both_length_and_digest(self):
+        size = office.NATIVE_WORKER.stat().st_size
+        digest = office.digest(office.NATIVE_WORKER)
+        for visible, expected in [(f'{size} {digest.upper()}', 'match'),
+                                  (f'{size} ' + '0' * 64, 'mismatch'),
+                                  (f'{size + 1} {digest}', 'mismatch'), ('', 'unavailable')]:
+            result = office.subprocess.CompletedProcess([], 0, stdout=visible)
+            with patch.object(office.subprocess, 'run', return_value=result):
+                self.assertEqual(office.worker_file_view('selected-shell')['status'], expected)
+
+    def test_native_preflight_reports_both_blockers_before_creating_output(self):
+        info = {'office_mode': 'full', 'powershell': 'selected-shell', 'powershell_execution_policy': 'Restricted',
+                'worker_file_view': {'status': 'mismatch'}}
+        with patch.object(office, 'doctor', return_value=info), patch.object(office.sys, 'platform', 'win32'):
+            with self.assertRaisesRegex(ValueError, 'Restricted.*worker_file_view'):
+                office.check_native_host(self.profile)
+        self.assertFalse(self.output.exists())
+
+    def test_read_only_diagnosis_does_not_access_powershell(self):
+        with patch.object(office, 'NATIVE_WORKER', self.root / 'absent.ps1'), \
+             patch.object(office.sys, 'platform', 'win32'), \
+             patch.object(office, 'powershell', side_effect=AssertionError('PowerShell queried')):
+            info = office.doctor(self.profile)
+            self.assertEqual(info['office_mode'], 'read_only')
+            self.assertIsNone(info['worker_file_view'])
+            self.assertIsNone(info['powershell'])
 
     def test_directory_structure_and_output_exclusion(self):
         nested = self.inputs / 'nested'
@@ -124,6 +153,7 @@ class OfficeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Unsupported template'):
             office.load_profile(self.profile)
 
+    @full_install
     def test_existing_templates_are_kept_without_opening_office(self):
         before = {path.name: path.read_bytes() for path in self.root.iterdir() if path.suffix in {'.dotx','.xltx','.potx'}}
         with patch.object(office, 'worker', side_effect=AssertionError('Office launched')):
@@ -174,6 +204,7 @@ class OfficeTests(unittest.TestCase):
                                                   '--output', str(self.output), '--dry-run']), 0)
                 self.assertFalse(self.output.exists())
 
+    @full_install
     def test_apply_reports_missing_requested_pdf_as_failure(self):
         source = self.inputs / 'sheet.xlsx'
         package(source)
@@ -189,6 +220,7 @@ class OfficeTests(unittest.TestCase):
         report = office.apply([self.inputs], self.output, self.profile, dry_run=True)
         self.assertEqual({item['status'] for item in report['files']}, {'planned','unsupported_conversion_required'})
 
+    @full_install
     def test_failed_content_check_keeps_source_and_withholds_output(self):
         source = self.inputs / 'sample.docx'
         package(source)
@@ -199,6 +231,7 @@ class OfficeTests(unittest.TestCase):
         self.assertFalse((self.output / source.name).exists())
         self.assertEqual(report['files'][0]['status'], 'failed')
 
+    @full_install
     def test_embedded_object_change_withholds_output(self):
         source = self.inputs / 'sample.docx'
         package(source, {'word/embeddings/object1.bin': b'original'})
@@ -211,6 +244,7 @@ class OfficeTests(unittest.TestCase):
         self.assertIn('Embedded objects', report['files'][0]['error'])
         self.assertFalse(report['files'][0]['success'])
 
+    @full_install
     def test_same_stem_in_different_formats_has_distinct_pdf_names(self):
         package(self.inputs / 'report.xlsx')
         package(self.inputs / 'report.pptx')
@@ -224,6 +258,7 @@ class OfficeTests(unittest.TestCase):
         self.assertEqual({Path(item['preview_pdf']).name for item in report['files']},
                          {'report.xlsx.review.pdf','report.pptx.review.pdf'})
 
+    @full_install
     def test_existing_pdf_is_rejected_before_opening_office(self):
         package(self.inputs / 'report.xlsx')
         self.output.mkdir()

@@ -13,7 +13,7 @@
 | 采集、清洗、指标计算、设备/工艺相关程序开发与审查 | [kd-software-development](skills/kd-software-development/SKILL.md) |
 | 用户明确要求导入新资料、纠错、补充口径或更新知识库，或确认入库邀约 | [kd-knowledge-maintenance](skills/kd-knowledge-maintenance/SKILL.md) |
 
-实体 skills 保存在用户指定的 `skills/`；`.agents/skills/` 中的目录联接用于本工作区自动发现。若没有自动加载，直接读取上表中的 `SKILL.md` 仍可使用。
+以上路径相对于本文件。Lapdex 可直接读取表中的工作流。广场发行包的 Office 能力为只读体检和对齐预演，实际套用模板、加 Logo 和导出 PDF 由完整安装包提供。
 
 ## 工作约定
 

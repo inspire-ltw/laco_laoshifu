@@ -19,12 +19,16 @@ import zipfile
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SKILL_NAME = "laco-laoshifu"
-VERSION = "0.3.0"
+VERSION = "0.3.1"
 ARCHIVE_NAME = f"{SKILL_NAME}-lapdex-{VERSION}.zip"
 PLAZA_ARCHIVE_NAME = f"{SKILL_NAME}-plaza-{VERSION}.zip"
 MANIFEST_NAME = "bundle-manifest.json"
 RESOURCE_ROOT = "references/kd"
 INSTALL_FILES = {"install.bat", "install.ps1"}
+# Windows scripts and executables belong in the full installer, outside the plaza ZIP.
+WINDOWS_EXECUTABLE_SUFFIXES = {".ps1", ".psm1", ".bat", ".cmd", ".exe", ".dll", ".com", ".msi"}
+OFFICE_SCRIPT = f"{RESOURCE_ROOT}/skills/laplace-office-standardize/scripts/office.py"
+OFFICE_WORKER = f"{RESOURCE_ROOT}/skills/laplace-office-standardize/scripts/office_worker.ps1"
 MIB = 1024 * 1024
 SKILL_NAMES = (
     "kd-context", "kd-data-analysis", "kd-document-writing",
@@ -91,7 +95,7 @@ def collect_payload(repo_root: Path, *, plaza=False) -> dict[str, bytes]:
     for name in ("SKILL.md", "install.bat", "install.ps1", "AGENTS.md"):
         if plaza and name in INSTALL_FILES:
             continue
-        path = integration / name
+        path = integration / "plaza" / name if plaza and name == "SKILL.md" else integration / name
         if not path.is_file() or is_link(path):
             raise ValueError(f"Required source file missing or linked: {path}")
         relative = f"{RESOURCE_ROOT}/{name}" if name == "AGENTS.md" else name
@@ -100,6 +104,8 @@ def collect_payload(repo_root: Path, *, plaza=False) -> dict[str, bytes]:
     directories.extend(repo_root / "skills" / name for name in SKILL_NAMES)
     for directory in directories:
         for path in source_files(directory):
+            if plaza and path.suffix.casefold() in WINDOWS_EXECUTABLE_SUFFIXES:
+                continue
             relative = safe_relative(f"{RESOURCE_ROOT}/" + path.relative_to(repo_root).as_posix())
             payload[relative] = path.read_bytes()
     validate_entry(payload["SKILL.md"], VERSION)
@@ -122,7 +128,9 @@ def validate_entry(data: bytes, version: str, *, slug=SKILL_NAME) -> None:
 
 
 def validate_payload(payload: dict[str, bytes], *, plaza=False) -> int:
-    required = REQUIRED_FILES if plaza else REQUIRED_FILES | INSTALL_FILES
+    required = REQUIRED_FILES | {OFFICE_SCRIPT}
+    if not plaza:
+        required = required | INSTALL_FILES | {OFFICE_WORKER}
     missing = required - payload.keys()
     if missing:
         raise ValueError(f"Required payload files missing: {', '.join(sorted(missing))}")
@@ -184,6 +192,8 @@ def check_plaza_members(path: Path, archive: zipfile.ZipFile) -> None:
     for entry in infos:
         name = PurePosixPath(safe_relative(entry.filename))
         mode = stat.S_IFMT(entry.external_attr >> 16)
+        if name.suffix.casefold() in WINDOWS_EXECUTABLE_SUFFIXES:
+            raise ValueError(f"Windows executable is not allowed in a plaza package: {name}")
         if (entry.file_size > 8 * MIB or any(part.startswith(".") for part in name.parts)
                 or name.suffix.lower() in {".7z", ".gz", ".rar", ".tar", ".tgz", ".zip"}
                 or mode not in {0, stat.S_IFREG} or entry.flag_bits & 1):
@@ -248,6 +258,9 @@ def read_archive(archive: Path) -> tuple[dict, dict[str, bytes]]:
             or not isinstance(version, str)
             or not re.fullmatch(r"\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?", version)):
         raise ValueError("Unrecognized bundle manifest identity or version")
+    expected_distribution = "plaza" if plaza else "full"
+    if (version == VERSION or "distribution" in manifest) and manifest.get("distribution") != expected_distribution:
+        raise ValueError("Bundle distribution does not match its archive layout")
     records = manifest.get("files")
     if not isinstance(records, list):
         raise ValueError("Bundle manifest files must be an array")
@@ -291,7 +304,7 @@ def build_archive(output: Path, *, repo_root: Path = REPO_ROOT, force=False, pla
     payload = collect_payload(repo_root, plaza=plaza)
     manifest = {
         "schema_version": 1, "name": SKILL_NAME, "version": VERSION,
-        "source_commit": source_commit(repo_root),
+        "source_commit": source_commit(repo_root), "distribution": "plaza" if plaza else "full",
         "files": [{"path": name, "bytes": len(data), "sha256": sha256(data)}
                   for name, data in sorted(payload.items())],
     }

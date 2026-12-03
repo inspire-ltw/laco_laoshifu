@@ -2,7 +2,7 @@
 
 [返回项目首页](../README.md) · [真实案例](examples/README.md) · [源码维护参考](maintenance.md)
 
-适用版本：**拉可老师傅 Lapdex 技能包 v0.3.0**。安装后，在 Lapdex 对话里点名“拉可老师傅”即可提出任务。日常材料留在自己的工作目录中，助手从安装目录读取知识与工具。
+适用版本：**拉可老师傅 Lapdex 技能包 v0.3.1**。安装后，在 Lapdex 对话里点名“拉可老师傅”即可提出任务。日常材料留在自己的工作目录中，助手从安装目录读取知识与工具。
 
 [安装与启用](#install) · [第一次使用](#first-task) · [提供工作文件](#files) · [常用任务](#tasks) · [检查结果](#results) · [常见问题](#troubleshooting) · [升级与备份](#upgrade) · [版本范围](#version)
 
@@ -17,7 +17,7 @@
 | 查知识、解释术语、按工作流审阅内容 | 已安装 Lapdex，当前会话可读取本地技能和工作材料 |
 | 运行知识检索与检查脚本 | Python 3.10+，Lapdex 可执行相应终端工具 |
 | 给 Word、Excel、PPT 做只读轻体检，或预览对齐任务清单 | Windows、macOS 或 Linux，Python 3.10+ |
-| 批量规范化 Word、Excel、PPT | Windows、Python 3.10+、PowerShell，以及对应的 Microsoft Office 桌面应用 |
+| 实际套用 Word、Excel、PPT 模板，添加 Logo 或导出 PDF | 完整安装包、Windows、Python 3.10+、获准运行随包脚本的 PowerShell 及相应桌面 Office 应用 |
 
 没有可用 Python 时，可以先让助手直接阅读随包资料；检索脚本和 Office 自动处理需要补齐对应依赖。
 
@@ -27,7 +27,7 @@
 
 ### 手动安装技能包
 
-1. 下载 [laco-laoshifu-lapdex-0.3.0.zip](../dist/laco-laoshifu-lapdex-0.3.0.zip)，保留包内完整的 `laco-laoshifu` 文件夹。
+1. 下载 [laco-laoshifu-lapdex-0.3.1.zip](../dist/laco-laoshifu-lapdex-0.3.1.zip)，保留包内完整的 `laco-laoshifu` 文件夹。
 2. 在 Windows 文件资源管理器的地址栏输入 `%LOCALAPPDATA%\lapdex\skills`。设置了 `LAPDEX_HOME` 或使用命名 profile 时，选择该 profile 下的 `skills`。
 3. 将完整的 `laco-laoshifu` 文件夹解压到该技能目录下。最后应能找到下面两个文件：
 
@@ -121,7 +121,7 @@
 
 完成文档内容后，助手可主动询问是否对齐模板或做轻体检。明确要求对齐，或明确接受对齐邀约后才会套用模板。轻体检按请求列出问题。
 
-只想查版式时，可以说“给这个文件夹做轻体检，逐份列出发现”。Word 检查各节页边距与页眉 Logo，Excel 检查表头行和常规打印右页眉的图片占位，PPT 检查每页 Logo 和显式设置的过小字号。该模式只读取原件，结果直接显示在对话中。要生成规范化副本，可以这样说。
+只想查版式时，可以说“给这个文件夹做轻体检，逐份列出发现”。Word 检查各节页边距与页眉 Logo，Excel 检查表头行和常规打印右页眉的图片占位，PPT 检查每页 Logo 和显式设置的过小字号。广场包和完整安装包都可体检和预演。使用完整安装包生成规范化副本时，可以这样说。
 
 ```text
 用拉可老师傅处理“用户选定的材料（待规范化）”中的 Word、Excel、PPT。
@@ -183,7 +183,7 @@
 | 只看到一个技能 | 这是本包的组织方式，六类工作流由同一入口按需读取 |
 | 读取不到文件 | 检查路径基准、文件是否存在，以及当前会话的读取能力；把路径替换为自己的实际路径 |
 | 提示找不到 Python | 检查 `python`、`python3` 或 `py -3` 是否指向 Python 3.10+；暂时可直接阅读随包资料 |
-| 无法处理 Office | 运行 `doctor` 核对桌面应用和所选 PowerShell 的执行策略。显示 `Restricted` 时，该 shell 会阻止运行随包脚本，仍可用 `inspect` 做轻体检 |
+| 体检成功，但无法生成 Office 副本 | 运行 `doctor`。广场包显示 `office_mode: read_only`。完整包中，`Restricted` 表示所选 PowerShell 阻止执行脚本，`worker_file_view.status: mismatch` 表示两个运行时看到的脚本字节不同。两种情况仍可体检和预演 |
 | 输出需要视觉复核 | 打开文档或 PDF，检查版式；保真检查与视觉复核分别确认 |
 | “记住”没有跨对话生效 | 确认技能已启用、助手已回执保存成功，并检查新对话使用的项目范围和本机用户目录 |
 | 新旧资料含义冲突 | 提供来源、版本及设备范围，先保留差异；影响结论的解释需确认后再继续 |
@@ -226,7 +226,7 @@ python (Join-Path $lapdexResourceRoot 'skills\laplace-office-standardize\scripts
 
 ## 8. 本版能力与验证范围
 
-**v0.3.0 通过一个技能入口提供六类工作流**，涵盖业务知识与名称消歧、数据分析、技术文档、程序开发、知识维护和 Office 规范化。知识沉淀和对齐模板保留主动邀约，在用户明确要求或明确接受相应邀约后执行。
+**v0.3.1 通过一个技能入口提供六类工作流**，涵盖业务知识与名称消歧、数据分析、技术文档、程序开发、知识维护和 Office 规范化。知识沉淀和对齐模板保留主动邀约，在用户明确要求或明确接受相应邀约后执行。
 
 <a id="memory"></a>
 
@@ -236,7 +236,7 @@ python (Join-Path $lapdexResourceRoot 'skills\laplace-office-standardize\scripts
 - 查看：“用拉可老师傅查看本项目记忆。”
 - 管理：“把本项目记忆里的报告顺序改成先写背景”“忘掉这条报告顺序约定”或“回退到这条记忆的上一个版本”。
 
-v0.3.0 已用 Windows 版 Lapdex 的本地广场打包器验包，并在隔离技能目录核对资源。实际调用 Microsoft Word、Excel、PowerPoint 完成了三份样例的体检、模板对齐、原件哈希核验和 PDF 导出。广场服务端扫描、审核和对话模型的自动选技不在这次本地验证范围内。[适配规范与验证记录](lapdex.md#verification)
+v0.3.1 已在隔离目录分别验证广场包和完整安装包。广场包覆盖只读体检和预演。完整安装包使用 Microsoft Word、Excel、PowerPoint 完成模板对齐、原件哈希核验和 PDF 导出。本次广场适配验证在本地完成。[适配规范与验证记录](lapdex.md#verification)
 
 首页和案例页保留的是已有知识与 Office 工具的实际示例，不能作为 Lapdex 实机调用记录，也尚无统计意义上的准确率或工时收益结论。
 

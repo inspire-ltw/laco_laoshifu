@@ -1,7 +1,7 @@
 ---
 name: laco-laoshifu
 description: 查光伏工艺与简称、核对业务资料，按指令体检或对齐 Office 文档.
-version: 0.3.0
+version: 0.3.1
 author: inspire-ltw
 platforms: [linux, macos, windows]
 metadata:

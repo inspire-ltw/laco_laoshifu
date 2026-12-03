@@ -17,6 +17,8 @@ import zipfile
 from xml.etree import ElementTree as ET
 
 SKILL = Path(__file__).resolve().parents[1]
+NATIVE_WORKER = SKILL / 'scripts/office_worker.ps1'
+READ_ONLY_NOTICE = '当前安装仅提供 Office 轻体检和对齐预演。生成副本、Logo 或 PDF 请使用 Windows 完整安装包。'
 SUPPORTED = {'.docx': 'word', '.xlsx': 'excel', '.pptx': 'powerpoint'}
 OTHER_OFFICE = {'.doc', '.xls', '.ppt', '.docm', '.xlsm', '.pptm', '.xlsb'}
 TEMPLATES = {'word': ('word.dotx', '.dotx'), 'excel': ('excel.xltx', '.xltx'),
@@ -74,6 +76,18 @@ def powershell():
     return shutil.which('pwsh') or shutil.which('powershell')
 
 
+def office_mode():
+    if not NATIVE_WORKER.is_file():
+        return 'read_only'
+    # A manual overlay can leave a worker from an earlier full installation.
+    resource_root = SKILL.parent.parent
+    if resource_root.name == 'kd' and resource_root.parent.name == 'references':
+        manifest = resource_root.parent.parent / 'bundle-manifest.json'
+        if manifest.is_file() and read_json(manifest).get('distribution') == 'plaza':
+            return 'read_only'
+    return 'full'
+
+
 def powershell_execution_policy(shell):
     if not shell:
         return None
@@ -92,16 +106,47 @@ def powershell_execution_policy(shell):
     return result.stdout.strip() or None
 
 
+def worker_file_view(shell):
+    """Compare the actual worker bytes visible to the two runtimes, without executing it."""
+    if not shell:
+        return None
+    command = """$ErrorActionPreference = 'Stop'
+$bytes = [IO.File]::ReadAllBytes($env:LACO_OFFICE_PROBE_PATH)
+$hash = [Security.Cryptography.SHA256]::Create()
+try {
+    $hex = [BitConverter]::ToString($hash.ComputeHash($bytes)).Replace('-', '')
+    [Console]::WriteLine(('{0} {1}' -f $bytes.Length, $hex))
+}
+finally { $hash.Dispose() }"""
+    python_bytes = NATIVE_WORKER.read_bytes()
+    result = {'status': 'unavailable', 'python_bytes': len(python_bytes),
+              'python_sha256': hashlib.sha256(python_bytes).hexdigest()}
+    try:
+        probe = subprocess.run([shell, '-NoLogo', '-NoProfile', '-NonInteractive', '-Command', command],
+                               env={**os.environ, 'LACO_OFFICE_PROBE_PATH': str(NATIVE_WORKER)},
+                               capture_output=True, text=True, errors='replace', timeout=10)
+    except (OSError, subprocess.TimeoutExpired):
+        return result
+    fields = probe.stdout.split()
+    if probe.returncode == 0 and len(fields) == 2 and fields[0].isdigit() and len(fields[1]) == 64:
+        result.update(powershell_bytes=int(fields[0]), powershell_sha256=fields[1].lower())
+        equal = (result['python_bytes'] == result['powershell_bytes']
+                 and result['python_sha256'] == result['powershell_sha256'])
+        result['status'] = 'match' if equal else 'mismatch'
+    return result
+
+
 def doctor(profile_path):
     profile, width, height = load_profile(profile_path, False)
     result = {'platform': sys.platform, 'profile': profile['_path'],
               'approval_status': profile['approval_status'], 'logo_pixels': [width, height],
               'logo_sha256': digest(profile['logo']), 'office': {}, 'powershell': None,
-              'powershell_execution_policy': None}
-    if sys.platform == 'win32':
+              'powershell_execution_policy': None, 'office_mode': office_mode(), 'worker_file_view': None}
+    if sys.platform == 'win32' and result['office_mode'] == 'full':
         import winreg
         result['powershell'] = powershell()
         result['powershell_execution_policy'] = powershell_execution_policy(result['powershell'])
+        result['worker_file_view'] = worker_file_view(result['powershell'])
         for kind, prog_id in [('word', 'Word.Application'), ('excel', 'Excel.Application'), ('powerpoint', 'PowerPoint.Application')]:
             try:
                 with winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, prog_id):
@@ -111,6 +156,21 @@ def doctor(profile_path):
     result['templates'] = {kind: bool(profile[kind].get('template') and Path(profile[kind]['template']).is_file())
                            for kind in TEMPLATES}
     return result
+
+
+def check_native_host(profile_path):
+    info = doctor(profile_path)
+    if info['office_mode'] == 'read_only':
+        raise ValueError(READ_ONLY_NOTICE)
+    if sys.platform != 'win32' or not info['powershell']:
+        raise ValueError('Native template processing requires Windows, PowerShell and Microsoft Office.')
+    problems = []
+    if info['powershell_execution_policy'] == 'Restricted':
+        problems.append('当前 PowerShell 执行策略为 Restricted，无法运行 Office 处理脚本。')
+    if (info['worker_file_view'] or {}).get('status') == 'mismatch':
+        problems.append('Python 与 PowerShell 读取到的 Office 处理脚本字节不同，详见 doctor 的 worker_file_view。')
+    if problems:
+        raise ValueError(' '.join(problems))
 
 
 def validate_package(path):
@@ -288,7 +348,7 @@ def worker(profile, path, kind, temp, width, height, mode='apply', pdf=None, tim
     write_json(job_path, {'mode': mode, 'path': str(path), 'format': kind, 'profile': profile,
                           'logo_width': width, 'logo_height': height, 'pdf': str(pdf) if pdf else None})
     command = [shell, '-NoLogo', '-NoProfile', '-NonInteractive', '-File',
-               str(SKILL / 'scripts/office_worker.ps1'), '-JobPath', str(job_path), '-ResultPath', str(result_path)]
+               str(NATIVE_WORKER), '-JobPath', str(job_path), '-ResultPath', str(result_path)]
     completed = subprocess.run(command, capture_output=True, encoding='utf-8', errors='replace', timeout=timeout)
     if result_path.exists():
         result = read_json(result_path)
@@ -300,6 +360,8 @@ def worker(profile, path, kind, temp, width, height, mode='apply', pdf=None, tim
 
 
 def create_templates(profile_path):
+    if office_mode() == 'read_only':
+        raise ValueError(READ_ONLY_NOTICE)
     profile, width, height = load_profile(profile_path, False)
     results = []
     for kind, (_, extension) in TEMPLATES.items():
@@ -330,6 +392,8 @@ def create_templates(profile_path):
 
 
 def apply(inputs, output, profile_path, recursive=False, dry_run=False, pdf=False):
+    if not dry_run and office_mode() == 'read_only':
+        raise ValueError(READ_ONLY_NOTICE)
     profile, width, height = load_profile(profile_path)
     output = Path(output).resolve()
     jobs = collect_inputs(inputs, output, recursive)
@@ -419,12 +483,13 @@ def main(argv=None):
             result = doctor(args.profile)
         elif args.command == 'inspect':
             result = inspect_inputs(args.inputs, args.profile, args.recursive)
-        elif sys.platform != 'win32' and not (args.command == 'apply' and args.dry_run):
-            raise ValueError('This native template workflow requires Windows and installed Microsoft Office.')
-        elif args.command == 'templates':
-            result = create_templates(args.profile)
         else:
-            result = apply(args.inputs, args.output, args.profile, args.recursive, args.dry_run, args.pdf)
+            if args.command == 'templates' or not args.dry_run:
+                check_native_host(args.profile)
+            if args.command == 'templates':
+                result = create_templates(args.profile)
+            else:
+                result = apply(args.inputs, args.output, args.profile, args.recursive, args.dry_run, args.pdf)
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 1 if isinstance(result, dict) and any(f.get('status') in {'failed','unsupported_conversion_required'} for f in result.get('files', [])) else 0
     except (OSError, ValueError, KeyError, zipfile.BadZipFile) as exc:

@@ -1,17 +1,17 @@
 ---
 name: laplace-office-standardize
-description: 检查 Word、Excel 和 PPT 版式，按指令对齐模板并添加公司 Logo.
+description: 体检 Word、Excel 和 PPT 版式并预演对齐，完整安装包可套用模板和添加 Logo.
 platforms: [linux, macos, windows]
 ---
 
 # 拉普拉斯 Office 文档规范化
 
-对选定文件副本套用模板、统一样式并嵌入公司 Logo，交付规范化文件和处理报告。使用本目录 `scripts/office.py`（解析 `SKILL.md` 真实路径定位资源）。
+使用本目录的 `scripts/office.py` 检查文档并预演对齐任务。广场包提供这两项能力。完整安装包还可用 Windows 桌面 Office 处理副本、嵌入 Logo，交付规范化文件和报告。
 
 ## 触发时机与轻体检
 
 - 文档交付时，用户尚未选择可主动询问是否对齐到公司模板或做轻体检。用户明确要求对齐，或明确接受对齐邀约后，才执行 `apply`。选择轻体检时运行只读的 `inspect`，交付逐文件发现。分页、溢出与遮挡需要查看实际版式。
-- 新文档不属于当前[模板库](assets/company-profile.json)时，可主动询问是否加入。收到明确登记指令或用户明确接受登记邀约后，按以下流程登记。
+- 新文档不属于当前[模板库](assets/company-profile.json)时，可主动询问是否加入。收到明确登记指令或用户明确接受登记邀约后，在完整安装包中登记。
   1. 根据文件内容自动拟定**模板名称**（如“客户技术方案 Word 模板”）与**适用范围**（适用文档类型、受众、典型章节/表格特征）；
   2. 展示给用户确认后，再复制为新配置版本并登记模板路径、来源与 `approval_status=draft`，不覆盖已有模板。
 
@@ -28,12 +28,17 @@ platforms: [linux, macos, windows]
 python scripts/office.py doctor
 python scripts/office.py inspect "<输入文件或目录的绝对路径>" --recursive
 python scripts/office.py apply "<输入目录的绝对路径>" --output "<新输出目录的绝对路径>" --recursive --dry-run
+```
+
+根据 `doctor` 的 `office_mode` 判断安装能力。`read_only` 表示当前安装支持体检、预演，实际对齐需使用完整安装包。`full` 表示安装包含原生处理工具。用户明确要求或接受邀约且运行条件就绪后，完整安装包可执行下面的命令。
+
+```powershell
 python scripts/office.py apply "<输入目录的绝对路径>" --output "<新输出目录的绝对路径>" --recursive --pdf
 ```
 
-其他配置在子命令前加 `--profile "配置路径"`。对齐已获明确同意且所用模板缺失，或用户要求生成模板时，运行 `templates`（不覆盖已有文件）。复杂表格、PPT 画布及对象边界见 [格式与保真约定](references/format-contract.md)。脚本不重写正文或重算业务指标。
+其他配置在子命令前加 `--profile "配置路径"`。完整安装包中，对齐已获明确同意且所用模板缺失，或用户要求生成模板时，可运行 `templates`。复杂表格、PPT 画布及对象边界见 [格式与保真约定](references/format-contract.md)。
 
-Windows 上的 `doctor` 同时报告 `powershell` 和 `powershell_execution_policy`。当前 shell 需要获准运行随包的 `office_worker.ps1` 才能执行对齐。若策略为 `Restricted`，向用户说明具体限制，仍可完成只读体检和任务预演。
+Windows 完整安装包的 `doctor` 会分别报告 PowerShell 的执行策略和两端读取 `office_worker.ps1` 的字节数与 SHA-256。策略为 `Restricted` 或 `worker_file_view.status` 为 `mismatch` 时，说明具体原因，继续可完成的只读体检和任务预演。
 
 ## 检查与交付
 
