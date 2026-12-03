@@ -2,7 +2,7 @@
 
 [返回项目首页](../../README.md) · [Lapdex 用户手册](../usage.md) · [源码维护参考](../maintenance.md)
 
-本页保留已有知识与 Office 工具的实际案例，尚未作为 Lapdex 实机调用记录；当前发行版本与验证范围见[用户手册](../usage.md#version)。
+本页收录知识和 Office 工具的实际案例，以及老师傅表情包的使用示例。 [Lapdex 发行版本与验证范围](../usage.md#version)
 
 每个功能一张图。知识类图示摘录了**相同输入下的两次真实回答**：一侧未读取本项目 skill 和业务资料，另一侧按对应 skill 查阅本地依据。Office 类图示使用**本次实际生成并处理的 Word、Excel、PPT 示例文件**，左侧是未规范化原稿，右侧是工具输出。
 
@@ -13,6 +13,7 @@
 | Agent 精度 | 专业知识、简称消歧、数据口径、程序业务规则、知识维护 | 含义是否匹配上下文，条件是否完整，判断是否有项目依据 |
 | 文档规范性 | 文档编写、Office 样式、公司 Logo、批量处理与复核 | 术语与结论写法是否一致，样式是否符合所选模板，交付记录是否完整 |
 | 琐碎工作自动化 | 模板应用、Logo 放置、批量处理与报告生成 | 哪些步骤已由工具完成，哪些仍需人工确认和复核 |
+| 对话表达 | 老师傅表情包 | 按场景或对话语境匹配一张原图 |
 
 <a id="knowledge"></a>
 
@@ -107,3 +108,13 @@ Excel 也包含在这次处理内：[原稿 PDF](office/before/measurement-recor
 [完整输入、原始回答与出处](agent-comparison.md#maintenance) · [kd-knowledge-maintenance](../../skills/kd-knowledge-maintenance/SKILL.md)
 
 图中回答为摘要，完整原文保存在[实际回答示例](agent-comparison.md)；图中文字及素材引用维护在 [comparison-scenarios.json](../comparison-scenarios.json)，可在项目根目录运行 `python docs/tools/build_comparisons.py` 重新生成，`--check` 检查一致性。
+
+<a id="stickers"></a>
+
+## 按聊天语境匹配表情包
+
+聊到「今天收工了」后单发 `【表情包】`，技能会把「收工」匹配到「下班啦」，返回 `12-下班啦.png`。新会话里也可以直接输入 `【表情包】终于收工了`。
+
+<img src="../../skills/laoshifu-stickers/assets/12-下班啦.png" alt="匹配结果「下班啦」" width="180">
+
+[表情索引](../../skills/laoshifu-stickers/references/catalog.md) · [安装与合订本](../../README.md#stickers)

@@ -19,7 +19,7 @@
 
 <a id="explicit-actions"></a>
 
-## 知识沉淀与对齐模板
+## 如何使用
 
 拉可老师傅会按任务主动邀请你确认是否沉淀知识或对齐模板。你明确提出操作，或明确接受对应邀约后，才会保存知识或套用模板。
 
@@ -27,6 +27,7 @@
 |---|---|
 | 知识沉淀 | 「记住本项目报告先写结论」或「把这条已确认术语录入知识库」 |
 | 对齐模板 | 「把这份 Word 报告对齐到公司模板，另存副本」 |
+| 表情包 | 「【表情包】谢谢老板」 |
 
 <a id="stickers"></a>
 
@@ -154,9 +155,9 @@ python scripts/package_lapdex.py --install dist/laco-laoshifu-lapdex-0.2.5.zip
 
 <a id="results"></a>
 
-## 先看两件已经做过的事
+## 先看三个使用案例
 
-以下来自已有知识与工具的实际案例：知识类展示同一输入下的两次回答，Office 类展示实际处理的文件。它们可供检查效果，尚无统计意义上的准确率或节省工时结论；所用 Office 模板为草案。这些案例不是 Lapdex 实机调用记录，当前适配的验证范围见[用户手册](docs/usage.md#version)。
+知识案例展示同一输入下的两次回答，Office 案例展示按草案模板实际处理的文件，表情包案例展示如何按对话匹配原图。准确率与工时收益仍需通过试点衡量。 [Lapdex 验证范围](docs/usage.md#version)
 
 ### 看懂数据里的行话，避免把检测位置当成温区
 
@@ -178,7 +179,13 @@ python scripts/package_lapdex.py --install dist/laco-laoshifu-lapdex-0.2.5.zip
 
 同一批次还处理了 Excel 和 PPT，共 3 份示例文件，均有逐文件检查记录。程序检查与视觉复核分别记录，复杂版式仍需实际查看。
 
-**[查看全部九组案例](docs/examples/README.md)**：专业知识、简称消歧、数据口径、文档编写、Word 样式、PPT Logo、批量处理、程序规则、知识维护。原始回答、文件和出处均保留。
+### 收工时回一张「下班啦」
+
+对话刚提到「今天收工了」。这时单发 `【表情包】`，就会按语境匹配「下班啦」并显示原图。
+
+<img src="skills/laoshifu-stickers/assets/12-下班啦.png" alt="老师傅表情包「下班啦」" width="180">
+
+原始回答、示例文件及出处可在案例页查看。 [查看全部十组案例](docs/examples/README.md)
 
 <a id="workflow"></a>
 
