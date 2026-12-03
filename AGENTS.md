@@ -12,6 +12,7 @@
 | Word/Excel/PPT 模板对齐、轻体检、公司 Logo 与模板库 | [laplace-office-standardize](skills/laplace-office-standardize/SKILL.md) |
 | 采集、清洗、指标计算、设备/工艺程序开发与审查 | [kd-software-development](skills/kd-software-development/SKILL.md) |
 | 导入新资料、纠错、补充口径与更新知识库 | [kd-knowledge-maintenance](skills/kd-knowledge-maintenance/SKILL.md) |
+| 用 `【表情包】` 或「表情包」发起搜图 | [laoshifu-stickers](skills/laoshifu-stickers/SKILL.md) |
 
 实体 skills 在 `skills/`，`.agents/skills/` 为目录联接；未自动加载时可直接读取上表 `SKILL.md`。
 

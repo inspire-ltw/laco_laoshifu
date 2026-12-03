@@ -4,13 +4,13 @@
 
 本页面向维护源码工作区的开发者，保留技能分工、Office处理细节及知识维护命令。Lapdex 安装和日常使用请看[用户手册](usage.md)。下列相对路径命令均在含有 `AGENTS.md`、`source/` 和 `skills/` 的开发工作区根目录运行。
 
-源码工作区包含七个技能，其中 `laplace-learning` 负责私有记忆。Lapdex v0.2.4 发行包提供一个入口、六类业务工作流和“爱学习”私有记忆。打包、脚本安装及验证范围见 [Lapdex 发行技术说明](lapdex.md)。
+源码工作区包含八个技能，其中 `laplace-learning` 负责私有记忆，`laoshifu-stickers` 可独立安装。Lapdex v0.2.4 发行包提供一个入口、六类业务工作流和“爱学习”私有记忆。打包、脚本安装及验证范围见 [Lapdex 发行技术说明](lapdex.md)。
 
 [技能分工](#skills) · [Office处理范围](#office) · [知识入口](#knowledge) · [使用命令](#commands) · [目录结构](#structure) · [建设与维护](#roadmap) · [私有记忆](#memory)
 
 <a id="skills"></a>
 
-## 七个源码技能
+## 源码技能
 
 拉可老师傅是这套技能的统一名称。Agent 根据任务读取相应 skill，再按需查询知识或调用工具；当前路由入口见 [AGENTS.md](../AGENTS.md)。
 
@@ -23,6 +23,7 @@
 | [kd-software-development](../skills/kd-software-development/SKILL.md) | 业务相关程序开发与审查 | 数据契约、程序实现建议或修改、验证依据 |
 | [kd-knowledge-maintenance](../skills/kd-knowledge-maintenance/SKILL.md) | 知识和术语维护 | 有来源与范围的知识更新、同步后的对照表和索引 |
 | [laplace-office-standardize](../skills/laplace-office-standardize/SKILL.md) | Office 格式与品牌规范化 | 规范化副本、逐文件保真报告、可选 PDF 复核材料 |
+| [laoshifu-stickers](../skills/laoshifu-stickers/SKILL.md) | 老师傅表情包 | 按关键词和对话语境匹配原图 |
 
 知识库提供专业依据，skills 规定处理任务的方法，脚本执行可重复的操作。例如整理一份分析报告，可以组合数据分析、文档编写和 Office 规范化三个技能。
 
@@ -159,14 +160,15 @@ python source/tools/kb.py --help
 KD/
 ├─ README.md                    项目价值、精选效果与快速开始
 ├─ AGENTS.md                    Agent 的项目工作约定与技能路由
-├─ skills/                      七个源码技能的实体目录
+├─ skills/                      源码技能的实体目录
 │  ├─ laplace-learning/         经授权保存的私有记忆工作流
 │  ├─ kd-context/
 │  ├─ kd-data-analysis/
 │  ├─ kd-document-writing/
 │  ├─ kd-software-development/
 │  ├─ kd-knowledge-maintenance/
-│  └─ laplace-office-standardize/ 模板、Logo、批量处理脚本与保真约定
+│  ├─ laplace-office-standardize/ 模板、Logo、批量处理脚本与保真约定
+│  └─ laoshifu-stickers/        表情索引和原图
 ├─ .agents/skills/               指向 skills/ 的本地目录联接
 ├─ source/
 │  ├─ README.md                 知识库详细导航与维护说明

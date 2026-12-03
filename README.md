@@ -15,7 +15,31 @@
 
 **当前发行：Lapdex 技能包 v0.2.4，提供一个入口、六类业务工作流，支持“爱学习”本机私有记忆，并提供 Windows 一键安装脚本。** [查看版本范围](docs/usage.md#version)
 
-**[下载技能包](dist/laco-laoshifu-lapdex-0.2.4.zip) · [立即试用](#quick-start) · [看真实效果](#results) · [Lapdex 用户手册](docs/usage.md)**
+**[下载技能包](dist/laco-laoshifu-lapdex-0.2.4.zip) · [立即试用](#quick-start) · [老师傅表情包](#stickers) · [看真实效果](#results) · [Lapdex 用户手册](docs/usage.md)**
+
+<a id="stickers"></a>
+
+## 老师傅表情包
+
+用 `【表情包】` 从 75 张原图中找最贴切的一张，覆盖 39 种文案。单发 `【表情包】` 或 `表情包` 时按最近的对话匹配，没有可用语境时用「收到」。也可以指定文案、场景或版本。 [表情索引](skills/laoshifu-stickers/references/catalog.md)
+
+| 输入 | 匹配结果 |
+|---|---|
+| `【表情包】催大家吃饭` | 干饭提醒小助手 |
+| `太棒了【表情包】` | 特别棒 |
+| `表情包：为你骄傲` | 你是拉普的骄傲（GIF） |
+
+<img src="skills/laoshifu-stickers/assets/41-干饭提醒小助手-01.png" alt="干饭提醒小助手" width="180">
+
+### 安装到 Lapdex
+
+表情包作为独立技能 `laoshifu-stickers` 安装。
+
+1. [下载源码 ZIP](https://github.com/inspire-ltw/laco_laoshifu/archive/refs/heads/main.zip) 并解压，或用 Git 克隆本仓库。
+2. 将完整的 [`skills/laoshifu-stickers`](skills/laoshifu-stickers/) 文件夹复制到当前 Lapdex 的技能目录。Windows 桌面版可在 `%LOCALAPPDATA%\lapdex\skills` 下查找，使用 `~/.lapdex/skills` 或自定义 profile 时以实际位置为准。保留目录内的 `SKILL.md`、`references/` 和 `assets/`。
+3. 在 Lapdex 的「技能与工具」中确认 `laoshifu-stickers` 已启用，再打开新会话发送触发词。
+
+在 Codex 中，从本仓库打开工作区即可通过 [AGENTS.md](AGENTS.md) 使用。也可将完整的 `laoshifu-stickers` 文件夹复制到 Codex 的用户技能目录，在其他工作区启用。
 
 ## 知识库覆盖范围
 
