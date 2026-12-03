@@ -1,6 +1,7 @@
 ---
 name: laplace-office-standardize
-description: 支持 Word、Excel、PPT（.docx/.xlsx/.pptx）模板对齐、轻体检、公司 Logo 处理与模板库登记。按用户明确指令或对相应邀约的明确同意执行。
+description: 检查 Word、Excel 和 PPT 版式，按指令对齐模板并添加公司 Logo.
+platforms: [linux, macos, windows]
 ---
 
 # 拉普拉斯 Office 文档规范化
@@ -9,7 +10,7 @@ description: 支持 Word、Excel、PPT（.docx/.xlsx/.pptx）模板对齐、轻�
 
 ## 触发时机与轻体检
 
-- 文档交付时，用户尚未选择可主动询问是否对齐到公司模板或做轻体检。用户明确要求对齐，或明确接受对齐邀约后，才执行含模板对齐的 `office.py apply`。选择轻体检时，只交付字体、分页、表头、Logo 等问题清单。
+- 文档交付时，用户尚未选择可主动询问是否对齐到公司模板或做轻体检。用户明确要求对齐，或明确接受对齐邀约后，才执行 `apply`。选择轻体检时运行只读的 `inspect`，交付逐文件发现。分页、溢出与遮挡需要查看实际版式。
 - 新文档不属于当前[模板库](assets/company-profile.json)时，可主动询问是否加入。收到明确登记指令或用户明确接受登记邀约后，按以下流程登记。
   1. 根据文件内容自动拟定**模板名称**（如“客户技术方案 Word 模板”）与**适用范围**（适用文档类型、受众、典型章节/表格特征）；
   2. 展示给用户确认后，再复制为新配置版本并登记模板路径、来源与 `approval_status=draft`，不覆盖已有模板。
@@ -21,18 +22,20 @@ description: 支持 Word、Excel、PPT（.docx/.xlsx/.pptx）模板对齐、轻�
 
 ## 执行
 
-在项目根运行（原生模板接口需 Windows + MS Office + PowerShell；`doctor` 仅查依赖）：
+用 Lapdex 的 `terminal`，以本文件所在的实际技能目录为工作目录。先从用户的工作目录解析输入和输出的绝对路径。Python 3.10+ 标准库支持依赖检查、只读体检和预演。实际套用模板、加 Logo 和导出 PDF 需要 Windows、PowerShell 及对应文件类型的 Microsoft Office 桌面应用。
 
 ```powershell
-python skills/laplace-office-standardize/scripts/office.py doctor
-python skills/laplace-office-standardize/scripts/office.py apply "输入文件夹" --output "新的输出目录" --recursive --dry-run
-python skills/laplace-office-standardize/scripts/office.py apply "输入文件夹" --output "新的输出目录" --recursive --pdf
+python scripts/office.py doctor
+python scripts/office.py inspect "<输入文件或目录的绝对路径>" --recursive
+python scripts/office.py apply "<输入目录的绝对路径>" --output "<新输出目录的绝对路径>" --recursive --dry-run
+python scripts/office.py apply "<输入目录的绝对路径>" --output "<新输出目录的绝对路径>" --recursive --pdf
 ```
 
 其他配置在子命令前加 `--profile "配置路径"`。对齐已获明确同意且所用模板缺失，或用户要求生成模板时，运行 `templates`（不覆盖已有文件）。复杂表格、PPT 画布及对象边界见 [格式与保真约定](references/format-contract.md)。脚本不重写正文或重算业务指标。
 
 ## 检查与交付
 
+- `inspect` 将 JSON 打印到标准输出。Word 查各节页边距和页眉 Logo，Excel 查配置指定的表头行和常规打印右页眉图片占位，PPT 查逐页受管 Logo 和显式过小字号。逐项报告 `findings`，`checked` 表示这些结构检查通过。若文件损坏或不受支持，保留该文件的 `failed` 原因，继续检查同批文件。
 - 核对 `standardization-report.json`（成功/失败、配置版本、保真检查、哈希与复核提示）；失败文件不作为成功结果交付。
 - `processed_needs_visual_review` 仅表示程序检查通过，需人工或借 `--pdf` 副本复核分页、表格、公式、文字溢出及 Logo 遮挡；仅实际视觉检查后才表述为已检查版式。
 - Logo 按原图比例使用，仅替换 `LaplaceDocs.CompanyLogo` 标记对象，避免重复叠加。交付时说明采用的是草案还是批准模板。

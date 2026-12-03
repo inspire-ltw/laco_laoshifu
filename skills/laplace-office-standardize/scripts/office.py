@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Apply Laplace Office styles and the supplied logo using native Microsoft Office."""
+"""Inspect Office files locally or standardize copies with native Microsoft Office."""
 from __future__ import annotations
 import argparse
 from datetime import datetime, timezone
@@ -71,11 +71,7 @@ def load_profile(path, require_templates=True):
 
 
 def powershell():
-    bundled = Path.home() / '.cache/codex-runtimes/codex-primary-runtime/dependencies/native/powershell/pwsh.exe'
-    for path in [shutil.which('pwsh'), str(bundled), shutil.which('powershell')]:
-        if path and Path(path).is_file():
-            return str(path)
-    raise ValueError('PowerShell is required on Windows.')
+    return shutil.which('pwsh') or shutil.which('powershell')
 
 
 def doctor(profile_path):
@@ -125,9 +121,10 @@ def validate_word_logo(path):
     def enabled(node):
         return node is not None and node.get('{'+ns['w']+'}val', 'true') not in {'0','false','off'}
     with zipfile.ZipFile(path) as package:
-        rels = ET.fromstring(package.read('word/_rels/document.xml.rels'))
-        targets = {node.get('Id'): posixpath.normpath(posixpath.join('word', node.get('Target', '')))
-                   for node in rels}
+        relpath = 'word/_rels/document.xml.rels'
+        rels = ET.fromstring(package.read(relpath)) if relpath in package.namelist() else []
+        targets = {node.get('Id'): posixpath.normpath(posixpath.join('word', node.get('Target', ''))).lstrip('/')
+                   for node in rels if node.get('TargetMode') != 'External'}
         settings = ET.fromstring(package.read('word/settings.xml')) if 'word/settings.xml' in package.namelist() else None
         even = settings is not None and enabled(settings.find('w:evenAndOddHeaders', ns))
         document = ET.fromstring(package.read('word/document.xml'))
@@ -148,42 +145,129 @@ def validate_word_logo(path):
                     raise ValueError(f'Word {kind} header must contain exactly one managed company logo; got {count}.')
 
 
-def collect_inputs(inputs, output, recursive=False):
-    """Retain folder structure and reject overwrites/collisions before starting Office."""
-    output = Path(output).resolve()
-    jobs, seen = [], set()
+def input_files(inputs, recursive=False, exclude=None):
     for value in inputs:
-        source = Path(value).resolve(strict=True)
+        source = Path(value).resolve()
+        if not source.exists():
+            yield source, source
+            continue
         files = sorted(source.rglob('*') if recursive else source.glob('*')) if source.is_dir() else [source]
         for path in files:
             if not path.is_file() or path.name.startswith('~$'):
                 continue
-            if source.is_dir() and path.is_relative_to(output):
+            if source.is_dir() and exclude is not None and path.is_relative_to(exclude):
                 continue
-            if path.suffix.lower() not in SUPPORTED:
-                if not source.is_dir():
-                    raise ValueError(f'Unsupported file: {path}; supported: .docx .xlsx .pptx. Convert legacy files with Office first.')
-                continue
-            rel = path.relative_to(source) if source.is_dir() else Path(path.name)
-            target = output / rel
-            if path == target or target.exists():
-                raise ValueError(f'Output would overwrite an existing file: {target}')
-            key = str(target).casefold()
-            if key in seen:
-                raise ValueError(f'Colliding output paths: {target}; use separate output folders.')
-            seen.add(key)
-            jobs.append((path, target, SUPPORTED[path.suffix.lower()]))
+            yield path, source
+
+
+def collect_inputs(inputs, output, recursive=False):
+    """Retain folder structure and reject overwrites/collisions before starting Office."""
+    output = Path(output).resolve()
+    jobs, seen = [], set()
+    for path, source in input_files(inputs, recursive, output):
+        if not path.is_file():
+            raise FileNotFoundError(f'Input file not found: {path}')
+        if path.suffix.lower() not in SUPPORTED:
+            if not source.is_dir():
+                raise ValueError(f'Unsupported file: {path}; supported: .docx .xlsx .pptx. Convert legacy files with Office first.')
+            continue
+        rel = path.relative_to(source) if source.is_dir() else Path(path.name)
+        target = output / rel
+        if path == target or target.exists():
+            raise ValueError(f'Output would overwrite an existing file: {target}')
+        key = str(target).casefold()
+        if key in seen:
+            raise ValueError(f'Colliding output paths: {target}; use separate output folders.')
+        seen.add(key)
+        jobs.append((path, target, SUPPORTED[path.suffix.lower()]))
     if not jobs:
         raise ValueError('No .docx/.xlsx/.pptx inputs found.')
     return jobs
 
 
+def inspect_file(path, kind, profile):
+    """Inspect explicit OOXML properties without opening a desktop application."""
+    validate_package(path)
+    findings = []
+    with zipfile.ZipFile(path) as archive:
+        if kind == 'word':
+            ns = '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
+            document = ET.fromstring(archive.read('word/document.xml'))
+            margins = round(profile['word']['margin_mm'] * 1440 / 25.4)
+            sections = document.findall(f'.//{ns}sectPr')
+            if not sections:
+                findings.append('缺少显式分节设置，请复核页边距和页眉。')
+            for index, section in enumerate(sections, 1):
+                page = section.find(ns + 'pgMar')
+                if page is None or any(page.get(ns + side) != str(margins)
+                                       for side in ('top', 'bottom', 'left', 'right')):
+                    findings.append(f'第 {index} 节的页边距需要对照配置复核。')
+            try:
+                validate_word_logo(path)
+            except ValueError as error:
+                findings.append(str(error))
+            return findings
+
+        content_types = ET.fromstring(archive.read('[Content_Types].xml'))
+        part_type = 'worksheet' if kind == 'excel' else 'slide'
+        parts = [node.get('PartName').lstrip('/') for node in content_types
+                 if node.get('ContentType', '').endswith('.' + part_type + '+xml') and node.get('PartName')]
+        if not parts:
+            raise ValueError(f'No {part_type} parts found in {path.name}')
+        for part in parts:
+            root = ET.fromstring(archive.read(part))
+            if kind == 'excel':
+                row_number = profile['excel']['header_row']
+                rows = root.findall('{*}sheetData/{*}row')
+                header = next((row for n, row in enumerate(rows, 1) if row.get('r', str(n)) == str(row_number)), None)
+                if header is None or not any(child.tag.rsplit('}', 1)[-1] in {'v', 'f', 'is'}
+                                             for cell in header.findall('{*}c') for child in cell):
+                    findings.append(f'{part} 第 {row_number} 行未找到表头内容。')
+                right = root.findtext('{*}headerFooter/{*}oddHeader', '').partition('&R')[2]
+                if profile['excel'].get('print_logo') and '&G' not in right.split('&L')[0].split('&C')[0]:
+                    findings.append(f'{part} 常规打印右页眉缺少图片占位。')
+            else:
+                logos = [node for node in root.findall('.//{*}pic/{*}nvPicPr/{*}cNvPr')
+                         if node.get('descr') == 'LaplaceDocs.CompanyLogo']
+                if len(logos) != 1:
+                    findings.append(f'{part} 检出 {len(logos)} 个带公司标记的 Logo，预期为 1。')
+                sizes = [int(node.get('sz')) / 100 for node in root.findall('.//{*}rPr') if node.get('sz')]
+                if sizes and min(sizes) < profile['powerpoint']['minimum_text_pt']:
+                    findings.append(f'{part} 显式文字字号最小为 {min(sizes):g} pt，请复核可读性。')
+    return findings
+
+
+def inspect_inputs(inputs, profile_path, recursive=False):
+    profile, _, _ = load_profile(profile_path, require_templates=False)
+    files = []
+    for path, source in input_files(inputs, recursive):
+        kind = SUPPORTED.get(path.suffix.lower())
+        if not kind and source.is_dir() and path.suffix.lower() not in OTHER_OFFICE:
+            continue
+        record = {'input': str(path), 'format': kind, 'findings': []}
+        try:
+            if not kind:
+                raise ValueError('Read-only inspection supports .docx, .xlsx and .pptx.')
+            record['findings'] = inspect_file(path, kind, profile)
+            record['status'] = 'findings' if record['findings'] else 'checked'
+        except (OSError, ValueError, KeyError, zipfile.BadZipFile, ET.ParseError) as error:
+            record.update(status='failed', error=str(error))
+        files.append(record)
+    if not files:
+        raise ValueError('No Office inputs found.')
+    return {'read_only': True, 'profile_version': profile['version'],
+            'approval_status': profile['approval_status'], 'files': files}
+
+
 def worker(profile, path, kind, temp, width, height, mode='apply', pdf=None, timeout=180):
+    shell = powershell()
+    if not shell:
+        raise ValueError('Native template processing requires PowerShell on PATH.')
     job_path = temp / 'job.json'
     result_path = temp / 'result.json'
     write_json(job_path, {'mode': mode, 'path': str(path), 'format': kind, 'profile': profile,
                           'logo_width': width, 'logo_height': height, 'pdf': str(pdf) if pdf else None})
-    command = [powershell(), '-NoLogo', '-NoProfile', '-NonInteractive', '-File',
+    command = [shell, '-NoLogo', '-NoProfile', '-NonInteractive', '-File',
                str(SKILL / 'scripts/office_worker.ps1'), '-JobPath', str(job_path), '-ResultPath', str(result_path)]
     completed = subprocess.run(command, capture_output=True, encoding='utf-8', errors='replace', timeout=timeout)
     if result_path.exists():
@@ -227,6 +311,7 @@ def create_templates(profile_path):
 
 def apply(inputs, output, profile_path, recursive=False, dry_run=False, pdf=False):
     profile, width, height = load_profile(profile_path)
+    output = Path(output).resolve()
     jobs = collect_inputs(inputs, output, recursive)
     if pdf:
         for _, destination, _ in jobs:
@@ -237,19 +322,14 @@ def apply(inputs, output, profile_path, recursive=False, dry_run=False, pdf=Fals
               'profile': profile['_path'], 'profile_version': profile['version'],
               'approval_status': profile['approval_status'], 'dry_run': dry_run, 'files': []}
     # Never silently omit legacy/macro files from an otherwise supported batch.
-    for value in inputs:
-        root = Path(value).resolve()
-        if root.is_dir():
-            for item in sorted(root.rglob('*') if recursive else root.glob('*')):
-                if (item.is_file() and item.suffix.lower() in OTHER_OFFICE and not item.name.startswith('~$')
-                        and not item.is_relative_to(Path(output).resolve())):
-                    report['files'].append({'input': str(item), 'status': 'unsupported_conversion_required',
-                                            'error': 'Convert legacy files or use a macro-preserving workflow first.'})
+    for item, _ in input_files(inputs, recursive, output):
+        if item.suffix.lower() in OTHER_OFFICE:
+            report['files'].append({'input': str(item), 'status': 'unsupported_conversion_required',
+                                    'error': 'Convert legacy files or use a macro-preserving workflow first.'})
     if dry_run:
         report['files'].extend({'input': str(src), 'output': str(dst), 'format': kind, 'status': 'planned'}
                                for src, dst, kind in jobs)
         return report
-    output = Path(output).resolve()
     output.mkdir(parents=True, exist_ok=True)
     report_path = output / 'standardization-report.json'
     if report_path.exists():
@@ -268,6 +348,8 @@ def apply(inputs, output, profile_path, recursive=False, dry_run=False, pdf=Fals
                 record.update(result)
                 if not result['success'] or not result['content_unchanged']:
                     raise ValueError(result.get('error') or 'Content preservation check failed.')
+                if pdf_path and not pdf_path.is_file():
+                    raise ValueError('Office did not create the requested PDF preview.')
                 after = validate_package(working)
                 if before['charts'] != after['charts']:
                     raise ValueError('The number of chart parts changed; output withheld for review.')
@@ -283,15 +365,14 @@ def apply(inputs, output, profile_path, recursive=False, dry_run=False, pdf=Fals
                     shutil.copyfileobj(incoming, stream)
                 record['sha256'] = digest(destination)
                 record['source_sha256'] = original_hash
-                record['status'] = 'processed_needs_visual_review'
-                if pdf_path and pdf_path.exists():
+                if pdf_path:
                     preview = destination.with_name(destination.name + '.review.pdf')
                     with preview.open('xb') as stream, pdf_path.open('rb') as incoming:
                         shutil.copyfileobj(incoming, stream)
                     record['preview_pdf'] = str(preview)
+                record['status'] = 'processed_needs_visual_review'
         except (OSError, ValueError, subprocess.TimeoutExpired, zipfile.BadZipFile, ET.ParseError) as exc:
-            record['success'] = False
-            record['error'] = str(exc)
+            record.update(status='failed', success=False, error=str(exc))
         report['files'].append(record)
         write_json(report_path, report)
     return report
@@ -302,6 +383,9 @@ def main(argv=None):
     parser.add_argument('--profile', type=Path, default=SKILL / 'assets/company-profile.json')
     commands = parser.add_subparsers(dest='command', required=True)
     commands.add_parser('doctor', help='Read-only dependency/profile check; does not launch Office.')
+    check = commands.add_parser('inspect', help='Read-only checks on Word, Excel or PowerPoint; print JSON.')
+    check.add_argument('inputs', nargs='+', type=Path)
+    check.add_argument('--recursive', action='store_true')
     commands.add_parser('templates', help='Create the missing draft DOTX/XLTX/POTX plus PDF review copies.')
     cmd = commands.add_parser('apply', help='Standardize copies of modern Office files.')
     cmd.add_argument('inputs', nargs='+', type=Path)
@@ -313,7 +397,9 @@ def main(argv=None):
     try:
         if args.command == 'doctor':
             result = doctor(args.profile)
-        elif sys.platform != 'win32':
+        elif args.command == 'inspect':
+            result = inspect_inputs(args.inputs, args.profile, args.recursive)
+        elif sys.platform != 'win32' and not (args.command == 'apply' and args.dry_run):
             raise ValueError('This native template workflow requires Windows and installed Microsoft Office.')
         elif args.command == 'templates':
             result = create_templates(args.profile)

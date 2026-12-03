@@ -1,5 +1,7 @@
 """Offline invariants for input preservation, profiles and Office package checks."""
 import copy
+from contextlib import redirect_stdout
+import io
 import importlib.util
 import json
 from pathlib import Path
@@ -129,6 +131,49 @@ class OfficeTests(unittest.TestCase):
             report = office.apply([source], self.output, self.profile, dry_run=True)
         self.assertEqual(report['files'][0]['status'], 'planned')
         self.assertFalse(self.output.exists())
+
+    def test_inspect_real_formats_is_read_only_and_detects_branding(self):
+        examples = Path(__file__).resolve().parents[3] / 'docs/examples/office'
+        if not examples.is_dir():
+            self.skipTest('Release regression fixtures live in the source checkout')
+        profile = office.SKILL / 'assets/company-profile.json'
+        for folder, status in [('before', 'findings'), ('after', 'checked')]:
+            source = examples / folder
+            originals = {p: office.digest(p) for p in source.iterdir() if p.suffix in office.SUPPORTED}
+            with patch.object(office, 'worker', side_effect=AssertionError('Office launched')):
+                report = office.inspect_inputs([source], profile)
+            self.assertTrue(report['read_only'])
+            self.assertEqual({f['format'] for f in report['files']}, set(office.TEMPLATES))
+            self.assertEqual({f['status'] for f in report['files']}, {status})
+            self.assertEqual(originals, {p: office.digest(p) for p in originals})
+
+    def test_portable_cli_paths_and_mixed_inspection_failures(self):
+        source = self.inputs / 'broken.docx'
+        source.write_bytes(b'unsupported document')
+        sheet = self.inputs / 'legacy.xls'
+        sheet.write_bytes(b'legacy')
+        for platform in ('linux', 'darwin'):
+            with patch.object(office.sys, 'platform', platform), patch.object(office, 'worker', side_effect=AssertionError('Office launched')):
+                stdout = io.StringIO()
+                with redirect_stdout(stdout):
+                    self.assertEqual(office.main(['--profile', str(self.profile), 'inspect', str(self.inputs),
+                                                  str(self.root / 'missing.xlsx')]), 1)
+                report = json.loads(stdout.getvalue())
+                self.assertEqual(len(report['files']), 3)
+                self.assertTrue(all(row['status'] == 'failed' and row['error'] for row in report['files']))
+                with redirect_stdout(io.StringIO()):
+                    self.assertEqual(office.main(['--profile', str(self.profile), 'apply', str(source),
+                                                  '--output', str(self.output), '--dry-run']), 0)
+                self.assertFalse(self.output.exists())
+
+    def test_apply_reports_missing_requested_pdf_as_failure(self):
+        source = self.inputs / 'sheet.xlsx'
+        package(source)
+        with patch.object(office, 'worker', return_value={'success': True, 'content_unchanged': True}):
+            report = office.apply([source], self.output, self.profile, pdf=True)
+        self.assertEqual(report['files'][0]['status'], 'failed')
+        self.assertIn('PDF', report['files'][0]['error'])
+        self.assertFalse((self.output / source.name).exists())
 
     def test_batch_reports_legacy_documents_instead_of_silently_omitting_them(self):
         package(self.inputs / 'sample.docx')

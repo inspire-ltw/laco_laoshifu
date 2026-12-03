@@ -19,17 +19,20 @@ import zipfile
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SKILL_NAME = "laco-laoshifu"
-VERSION = "0.2.5"
+VERSION = "0.3.0"
 ARCHIVE_NAME = f"{SKILL_NAME}-lapdex-{VERSION}.zip"
+PLAZA_ARCHIVE_NAME = f"{SKILL_NAME}-plaza-{VERSION}.zip"
 MANIFEST_NAME = "bundle-manifest.json"
 RESOURCE_ROOT = "references/kd"
+INSTALL_FILES = {"install.bat", "install.ps1"}
+MIB = 1024 * 1024
 SKILL_NAMES = (
     "kd-context", "kd-data-analysis", "kd-document-writing",
     "kd-knowledge-maintenance", "kd-software-development",
     "laplace-office-standardize", "laplace-learning",
 )
 REQUIRED_FILES = {
-    "SKILL.md", "install.bat", "install.ps1", f"{RESOURCE_ROOT}/AGENTS.md", f"{RESOURCE_ROOT}/source/README.md",
+    "SKILL.md", f"{RESOURCE_ROOT}/AGENTS.md", f"{RESOURCE_ROOT}/source/README.md",
     f"{RESOURCE_ROOT}/source/catalog.json", f"{RESOURCE_ROOT}/source/glossary.json",
     f"{RESOURCE_ROOT}/source/manifest.json", f"{RESOURCE_ROOT}/source/tools/kb.py",
     *(f"{RESOURCE_ROOT}/skills/{name}/SKILL.md" for name in SKILL_NAMES),
@@ -69,22 +72,25 @@ def source_files(directory: Path):
         raise ValueError(f"Expected a real source directory: {directory}")
     for current, dirs, files in os.walk(directory, followlinks=False):
         parent = Path(current)
-        dirs[:] = sorted(name for name in dirs
-                         if name != "__pycache__" and not is_link(parent / name))
+        dirs[:] = sorted(name for name in dirs if not name.startswith(".")
+                         and name not in {"__pycache__", "node_modules", "venv", "private-memory"}
+                         and not is_link(parent / name))
         for name in sorted(files):
             path = parent / name
-            if path.suffix in {".pyc", ".pyo"} or is_link(path):
+            if name.startswith(".") or path.suffix in {".pyc", ".pyo"} or is_link(path):
                 continue
             if not path.is_file():
                 raise ValueError(f"Expected a regular source file: {path}")
             yield path
 
 
-def collect_payload(repo_root: Path) -> dict[str, bytes]:
+def collect_payload(repo_root: Path, *, plaza=False) -> dict[str, bytes]:
     repo_root = Path(repo_root).resolve()
     integration = repo_root / "integrations" / "lapdex"
     payload = {}
     for name in ("SKILL.md", "install.bat", "install.ps1", "AGENTS.md"):
+        if plaza and name in INSTALL_FILES:
+            continue
         path = integration / name
         if not path.is_file() or is_link(path):
             raise ValueError(f"Required source file missing or linked: {path}")
@@ -96,12 +102,28 @@ def collect_payload(repo_root: Path) -> dict[str, bytes]:
         for path in source_files(directory):
             relative = safe_relative(f"{RESOURCE_ROOT}/" + path.relative_to(repo_root).as_posix())
             payload[relative] = path.read_bytes()
-    validate_payload(payload)
+    validate_entry(payload["SKILL.md"], VERSION)
+    validate_payload(payload, plaza=plaza)
     return payload
 
 
-def validate_payload(payload: dict[str, bytes]) -> int:
-    missing = REQUIRED_FILES - payload.keys()
+def validate_entry(data: bytes, version: str, *, slug=SKILL_NAME) -> None:
+    # These are scalar fields in our own entry template. Lapdex parses the final YAML.
+    text = data.decode("utf-8").replace("\r\n", "\n")
+    head, separator, body = text.partition("\n---\n")
+    if not head.startswith("---\n") or not separator or not body.strip():
+        raise ValueError("Expected SKILL.md frontmatter at byte zero and a nonempty body")
+    fields = dict(re.findall(r"^(name|version|description):[ \t]*(.+)$", head, re.M))
+    if fields.get("name") != slug or fields.get("version") != version:
+        raise ValueError("SKILL.md name/version must match the bundle slug/version")
+    description = fields.get("description", "")
+    if not 0 < len(description) <= 60 or not description.endswith((".", "。")):
+        raise ValueError("Use a one-sentence skill description of up to 60 characters")
+
+
+def validate_payload(payload: dict[str, bytes], *, plaza=False) -> int:
+    required = REQUIRED_FILES if plaza else REQUIRED_FILES | INSTALL_FILES
+    missing = required - payload.keys()
     if missing:
         raise ValueError(f"Required payload files missing: {', '.join(sorted(missing))}")
     case_names = set()
@@ -151,14 +173,50 @@ def zip_info(name: str) -> zipfile.ZipInfo:
     return info
 
 
+def check_plaza_members(path: Path, archive: zipfile.ZipFile) -> None:
+    infos = [entry for entry in archive.infolist() if not entry.is_dir()]
+    if (path.stat().st_size > 10 * MIB or len(infos) > 200
+            or sum(entry.file_size for entry in infos) > 30 * MIB):
+        raise ValueError("Plaza limit exceeded (10 MiB ZIP, 30 MiB unpacked, 200 files)")
+    if "SKILL.md" not in archive.namelist():
+        raise ValueError("Plaza ZIP needs SKILL.md at its root")
+    seen = set()
+    for entry in infos:
+        name = PurePosixPath(safe_relative(entry.filename))
+        mode = stat.S_IFMT(entry.external_attr >> 16)
+        if (entry.file_size > 8 * MIB or any(part.startswith(".") for part in name.parts)
+                or name.suffix.lower() in {".7z", ".gz", ".rar", ".tar", ".tgz", ".zip"}
+                or mode not in {0, stat.S_IFREG} or entry.flag_bits & 1):
+            raise ValueError(f"Unsupported plaza entry or file size: {name}")
+        key = name.as_posix().casefold()
+        if key in seen:
+            raise ValueError(f"Duplicate plaza entry: {name}")
+        seen.add(key)
+
+
+def publish_build_files(stage: Path, archive: Path, *, force: bool) -> None:
+    checksum = archive.with_suffix(".zip.sha256")
+    checksum_stage = stage.with_name(checksum.name)
+    checksum_stage.write_text(f"{sha256(stage.read_bytes())}  {archive.name}\n", encoding="ascii")
+    if archive.is_symlink() or checksum.is_symlink():
+        raise ValueError("Refusing to replace a linked output file")
+    if not force and (archive.exists() or checksum.exists()):
+        raise FileExistsError(f"Output already exists: {archive}")
+    os.replace(stage, archive)
+    os.replace(checksum_stage, checksum)
+
+
 def read_archive(archive: Path) -> tuple[dict, dict[str, bytes]]:
     """Return verified bytes; callers must not use ZipFile.extractall()."""
     payload = {}
     seen = set()
     manifest_data = None
-    prefix = SKILL_NAME + "/"
     try:
         with zipfile.ZipFile(archive) as package:
+            plaza = "SKILL.md" in package.namelist()
+            prefix = "" if plaza else SKILL_NAME + "/"
+            if plaza:
+                check_plaza_members(archive, package)
             for info in package.infolist():
                 name = safe_relative(info.filename)
                 if info.is_dir() or not name.startswith(prefix):
@@ -182,8 +240,10 @@ def read_archive(archive: Path) -> tuple[dict, dict[str, bytes]]:
     if manifest_data is None:
         raise ValueError(f"Archive is missing {MANIFEST_NAME}")
     manifest = json.loads(manifest_data.decode("utf-8"))
+    if not isinstance(manifest, dict):
+        raise ValueError("Invalid bundle manifest")
     version = manifest.get("version")
-    if (not isinstance(manifest, dict) or manifest.get("schema_version") != 1
+    if (manifest.get("schema_version") != 1
             or manifest.get("name") != SKILL_NAME
             or not isinstance(version, str)
             or not re.fullmatch(r"\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?", version)):
@@ -211,22 +271,24 @@ def read_archive(archive: Path) -> tuple[dict, dict[str, bytes]]:
             raise ValueError(f"Bundle payload checksum mismatch: {relative}")
     if payload.keys() != expected:
         raise ValueError("Bundle manifest does not enumerate every payload file")
-    validate_payload(payload)
+    validate_payload(payload, plaza=plaza)
+    if plaza:
+        validate_entry(payload["SKILL.md"], version)
     return manifest, payload
 
 
-def build_archive(output: Path, *, repo_root: Path = REPO_ROOT, force=False) -> Path:
+def build_archive(output: Path, *, repo_root: Path = REPO_ROOT, force=False, plaza=False) -> Path:
     repo_root = Path(repo_root).resolve()
     output = Path(output).expanduser().resolve()
     if any(output.is_relative_to(repo_root / name) for name in ("source", "skills")):
         raise ValueError("Build output must be outside the source and skills trees")
-    archive = output / ARCHIVE_NAME
-    checksum = output / (ARCHIVE_NAME + ".sha256")
+    archive = output / (PLAZA_ARCHIVE_NAME if plaza else ARCHIVE_NAME)
+    checksum = output / (archive.name + ".sha256")
     if not force and (archive.exists() or checksum.exists()):
         raise FileExistsError(f"Output already exists; use --force to rebuild: {archive}")
     if archive.is_symlink() or checksum.is_symlink():
         raise ValueError("Refusing to replace a linked output file")
-    payload = collect_payload(repo_root)
+    payload = collect_payload(repo_root, plaza=plaza)
     manifest = {
         "schema_version": 1, "name": SKILL_NAME, "version": VERSION,
         "source_commit": source_commit(repo_root),
@@ -236,19 +298,15 @@ def build_archive(output: Path, *, repo_root: Path = REPO_ROOT, force=False) -> 
     output.mkdir(parents=True, exist_ok=True)
     # All temporary files live below the explicitly selected output directory.
     with tempfile.TemporaryDirectory(prefix=".lapdex-build-", dir=output) as temporary:
-        stage = Path(temporary) / ARCHIVE_NAME
+        stage = Path(temporary) / archive.name
+        prefix = "" if plaza else f"{SKILL_NAME}/"
         with zipfile.ZipFile(stage, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as package:
             for name, data in sorted(payload.items()):
-                package.writestr(zip_info(f"{SKILL_NAME}/{name}"), data)
-            package.writestr(zip_info(f"{SKILL_NAME}/{MANIFEST_NAME}"),
+                package.writestr(zip_info(prefix + name), data)
+            package.writestr(zip_info(prefix + MANIFEST_NAME),
                              json.dumps(manifest, ensure_ascii=False, indent=2).encode("utf-8") + b"\n")
         read_archive(stage)
-        checksum_stage = Path(temporary) / checksum.name
-        checksum_stage.write_text(f"{sha256(stage.read_bytes())}  {archive.name}\n", encoding="ascii")
-        if not force and (archive.exists() or checksum.exists()):
-            raise FileExistsError(f"Output appeared during build: {archive}")
-        os.replace(stage, archive)
-        os.replace(checksum_stage, checksum)
+        publish_build_files(stage, archive, force=force)
     return archive
 
 
@@ -328,23 +386,36 @@ def install_archive(archive: Path, skills_dir: Path, *, dry_run=False,
     return target
 
 
+def default_skills_dir() -> Path:
+    override = os.environ.get("LAPDEX_HOME", "").strip()
+    if override:
+        return Path(os.path.expandvars(override)).expanduser() / "skills"
+    suffix = os.environ.get("LAPDEX_DATA_DIR_SUFFIX", "")
+    if sys.platform == "win32":
+        base = os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local"
+        return Path(base) / ("lapdex" + suffix) / "skills"
+    return Path.home() / (".lapdex" + suffix) / "skills"
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--check", type=Path, metavar="ZIP", help="verify an existing bundle")
     action.add_argument("--install", type=Path, metavar="ZIP", help="install a verified bundle")
     parser.add_argument("--output", type=Path, help="build output directory (default: repo/dist)")
+    parser.add_argument("--plaza", action="store_true",
+                        help="build the Skill Center ZIP with SKILL.md at the archive root")
     parser.add_argument("--force", action="store_true", help="replace this version's two build outputs")
     parser.add_argument("--skills-dir", type=Path,
-                        help="Lapdex skills directory (default: ~/.lapdex/skills)")
+                        help="explicit skills directory (default: LAPDEX_HOME or Lapdex platform default)")
     parser.add_argument("--dry-run", action="store_true", help="validate installation without writing")
     parser.add_argument("--upgrade", action="store_true",
                         help="in-place atomic upgrade preserving unmanaged user files")
     parser.add_argument("--keep-backup", action="store_true",
                         help="retain pre-upgrade backup directory alongside skills-dir")
     args = parser.parse_args(argv)
-    if (args.check or args.install) and (args.output or args.force):
-        parser.error("--output and --force apply only when building")
+    if (args.check or args.install) and (args.output or args.force or args.plaza):
+        parser.error("--output, --force and --plaza apply only when building")
     if not args.install and (args.skills_dir or args.dry_run or args.upgrade or args.keep_backup):
         parser.error("--skills-dir, --dry-run, --upgrade, and --keep-backup require --install")
     if args.keep_backup and not args.upgrade:
@@ -355,7 +426,7 @@ def main(argv=None) -> int:
             print(f"Verified {manifest['name']} {manifest['version']}: "
                   f"{len(payload)} payload files; original snapshot checksums match.")
         elif args.install:
-            skills_dir = args.skills_dir or Path.home() / ".lapdex" / "skills"
+            skills_dir = args.skills_dir or default_skills_dir()
             existed = (skills_dir.expanduser().resolve() / SKILL_NAME).exists()
             target = install_archive(args.install, skills_dir,
                                      dry_run=args.dry_run, upgrade=args.upgrade,
@@ -364,7 +435,7 @@ def main(argv=None) -> int:
                 "Upgraded" if existed else "Installed")
             print(f"{verb}: {target}")
         else:
-            archive = build_archive(args.output or REPO_ROOT / "dist", force=args.force)
+            archive = build_archive(args.output or REPO_ROOT / "dist", force=args.force, plaza=args.plaza)
             print(f"Built: {archive}")
             print(f"SHA-256: {archive.with_name(archive.name + '.sha256')}")
     except (OSError, ValueError, KeyError, TypeError) as error:

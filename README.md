@@ -8,7 +8,7 @@
 
 面向拉普拉斯光伏业务，为 **Lapdex** 配备专业知识、内部术语和工作方法。安装“拉可老师傅”技能包后，在对话里查清概念、审阅技术材料、编写报告、批量统一 Office 格式。
 
-**[下载技能包](dist/laco-laoshifu-lapdex-0.2.5.zip) · [立即试用](#quick-start) · [老师傅表情包](#stickers) · [看真实效果](#results) · [Lapdex 用户手册](docs/usage.md)**
+**[下载技能包](dist/laco-laoshifu-lapdex-0.3.0.zip) · [立即试用](#quick-start) · [老师傅表情包](#stickers) · [看真实效果](#results) · [Lapdex 用户手册](docs/usage.md)**
 
 ## 能力总览
 
@@ -24,7 +24,7 @@
 - **办杂事**：按指令批量整理 Office 文档、对齐模板和添加 Logo，另存处理结果。
 - **慧表达**，内置海量拉可可表情包，智慧灵动，能按场景和语气选出贴切的一张，让工作交流更有趣。
 
-**当前发行：Lapdex 技能包 v0.2.5，提供一个入口、六类业务工作流，支持“爱学习”本机私有记忆，并提供 Windows 一键安装脚本。** [查看版本范围](docs/usage.md#version)
+**Lapdex 主技能 v0.3.0** 集成六类业务工作流和“爱学习”本机私有记忆。Windows 手动安装包附一键安装脚本，主技能和表情包也分别提供符合技能广场目录规范的 ZIP。[主技能广场包](dist/laco-laoshifu-plaza-0.3.0.zip) · [表情包广场包](dist/laoshifu-stickers-plaza-0.1.0.zip) · [打包与本地验证](docs/lapdex.md#plaza)
 
 [![懂黑话、懂专业、爱学习、办杂事、慧表达五项能力都围绕光伏知识库展开。互联网公开文档约 39.2 万 tokens，参考专业书籍 8 部，整理专业术语 84 条，内置拉可可表情包 75 张，索引公开专利文献 709 篇。](docs/images/laco-laoshifu-overview.webp)](docs/images/laco-laoshifu-overview.webp)
 
@@ -37,6 +37,7 @@
 | 功能 | 可以这样说 |
 |---|---|
 | 知识沉淀 | 「记住本项目报告先写结论」或「把这条已确认术语录入知识库」 |
+| Office 轻体检 | 「帮我检查这批 Word、Excel、PPT 的页眉、表头和 Logo，把问题逐个列出来」 |
 | 对齐模板 | 「把这份 Word 报告对齐到公司模板，另存副本」 |
 | 表情包 | 「【表情包】谢谢老板」 |
 
@@ -58,7 +59,9 @@
 
 ### 安装到 Lapdex
 
-表情包作为独立技能 `laoshifu-stickers` 安装。
+表情包作为独立技能 `laoshifu-stickers` 安装。下载[表情包广场格式 ZIP](dist/laoshifu-stickers-plaza-0.1.0.zip)，在当前技能目录下新建 `laoshifu-stickers`，将 ZIP 内容解压到其中。确认 `laoshifu-stickers/SKILL.md` 存在。包内 74 张静态图保留原像素尺寸，另 1 张保留 GIF 动画。
+
+需要原始 PNG 时，也可以从源码安装。
 
 1. [下载源码 ZIP](https://github.com/inspire-ltw/laco_laoshifu/archive/refs/heads/main.zip) 并解压，或用 Git 克隆本仓库。
 2. 将完整的 [`skills/laoshifu-stickers`](skills/laoshifu-stickers/) 文件夹复制到当前 Lapdex 的技能目录。Windows 桌面版可在 `%LOCALAPPDATA%\lapdex\skills` 下查找，使用 `~/.lapdex/skills` 或自定义 profile 时以实际位置为准。保留目录内的 `SKILL.md`、`references/` 和 `assets/`。
@@ -102,11 +105,11 @@
 
 ### 2. Windows 一键安装
 
-下载并完整解压[当前技能包](dist/laco-laoshifu-lapdex-0.2.5.zip)，双击解压目录中的 `laco-laoshifu/install.bat`。需要已配置可用的 Lapdex CLI，且在终端中能运行 `lapdex`。脚本会切换到自身目录，再将当前目录 `.` 交给 CLI 安装，查看终端中的实际安装结果。
+下载并完整解压[当前技能包](dist/laco-laoshifu-lapdex-0.3.0.zip)，双击解压目录中的 `laco-laoshifu/install.bat`。需要已配置可用的 Lapdex CLI，且在终端中能运行 `lapdex`。脚本会切换到自身目录，再将当前目录 `.` 交给 CLI 安装，查看终端中的实际安装结果。
 
 ### 3. 在 Lapdex 对话中安装本地技能包
 
-下载并完整解压[当前技能包](dist/laco-laoshifu-lapdex-0.2.5.zip)，在 Lapdex 中选择解压目录的上一级作为工作目录，再在对话里输入：
+下载并完整解压[当前技能包](dist/laco-laoshifu-lapdex-0.3.0.zip)，在 Lapdex 中选择解压目录的上一级作为工作目录，再在对话里输入：
 
 ```text
 安装当前工作目录中“./laco-laoshifu”下的 skill
@@ -114,16 +117,16 @@
 
 ### 4. 手动复制安装
 
-下载[当前技能包](dist/laco-laoshifu-lapdex-0.2.5.zip)，将包内完整的 `laco-laoshifu` 文件夹解压到 `%USERPROFILE%\.lapdex\skills\`。使用自定义技能目录或其他 profile 时，以当前 Lapdex 配置为准。确保安装目录内同时包含 `SKILL.md` 和 `references/`。
+下载[当前技能包](dist/laco-laoshifu-lapdex-0.3.0.zip)，将包内完整的 `laco-laoshifu` 文件夹解压到当前 Lapdex 的技能目录。Windows 桌面版默认为 `%LOCALAPPDATA%\lapdex\skills`，指定了 `LAPDEX_HOME` 时使用该目录下的 `skills`。确保安装目录内同时包含 `SKILL.md` 和 `references/`。
 
 ### 5. 使用源码中的 Python 安装器
 
 获取本仓库源码，在仓库根目录用 Python 3.10+ 执行：
 
 ```powershell
-python scripts/package_lapdex.py --check dist/laco-laoshifu-lapdex-0.2.5.zip
-python scripts/package_lapdex.py --install dist/laco-laoshifu-lapdex-0.2.5.zip --dry-run
-python scripts/package_lapdex.py --install dist/laco-laoshifu-lapdex-0.2.5.zip
+python scripts/package_lapdex.py --check dist/laco-laoshifu-lapdex-0.3.0.zip
+python scripts/package_lapdex.py --install dist/laco-laoshifu-lapdex-0.3.0.zip --dry-run
+python scripts/package_lapdex.py --install dist/laco-laoshifu-lapdex-0.3.0.zip
 ```
 
 自定义技能目录时，在安装命令后添加 `--skills-dir "<目标技能目录>"`（相对路径以执行安装命令时的工作目录为基准）。安装器会校验归档，目标目录已存在时拒绝覆盖。
@@ -232,7 +235,7 @@ Lapdex 通过一个 `laco-laoshifu` 入口，按任务调用六类业务工作�
 - Office 工具保留原有结构；任意 Excel 布局转换、PPT 自由布局重排需要另外处理，复杂版式需复核。
 - 私有记忆保存在本机用户目录，跨会话复用需要助手加载技能并能访问该目录。
 - 当前已有工具与示例；真实岗位的持续使用效果、净节省工时及质量改善仍需试点验证。
-- v0.2.5 已验证打包、隔离安装与升级、Lapdex 命令行技能发现及知识库完整性。
+- v0.3.0 已通过 Lapdex 自带的本地验包和隔离安装检查。Windows 实测覆盖 Word、Excel、PowerPoint 的只读体检、套用草案模板、另存副本和导出复核 PDF。[验证范围](docs/lapdex.md#verification)
 
 [了解六类工作流](docs/usage.md#version) · [浏览专业知识范围](docs/maintenance.md#knowledge)
 

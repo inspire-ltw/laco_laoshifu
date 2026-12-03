@@ -2,7 +2,7 @@
 
 [返回项目首页](../README.md) · [真实案例](examples/README.md) · [源码维护参考](maintenance.md)
 
-适用版本：**拉可老师傅 Lapdex 技能包 v0.2.5**。安装后，在 Lapdex 对话里点名“拉可老师傅”即可提出任务。日常材料留在自己的工作目录中，助手从安装目录读取知识与工具。
+适用版本：**拉可老师傅 Lapdex 技能包 v0.3.0**。安装后，在 Lapdex 对话里点名“拉可老师傅”即可提出任务。日常材料留在自己的工作目录中，助手从安装目录读取知识与工具。
 
 [安装与启用](#install) · [第一次使用](#first-task) · [提供工作文件](#files) · [常用任务](#tasks) · [检查结果](#results) · [常见问题](#troubleshooting) · [升级与备份](#upgrade) · [版本范围](#version)
 
@@ -16,6 +16,7 @@
 |---|---|
 | 查知识、解释术语、按工作流审阅内容 | 已安装 Lapdex，当前会话可读取本地技能和工作材料 |
 | 运行知识检索与检查脚本 | Python 3.10+，Lapdex 可执行相应终端工具 |
+| 给 Word、Excel、PPT 做只读轻体检，或预览对齐任务清单 | Windows、macOS 或 Linux，Python 3.10+ |
 | 批量规范化 Word、Excel、PPT | Windows、Python 3.10+、PowerShell，以及对应的 Microsoft Office 桌面应用 |
 
 没有可用 Python 时，可以先让助手直接阅读随包资料；检索脚本和 Office 自动处理需要补齐对应依赖。
@@ -26,13 +27,13 @@
 
 ### 手动安装技能包
 
-1. 下载 [laco-laoshifu-lapdex-0.2.5.zip](../dist/laco-laoshifu-lapdex-0.2.5.zip)，保留包内完整的 `laco-laoshifu` 文件夹。
-2. 在 Windows 文件资源管理器的地址栏输入 `%USERPROFILE%\.lapdex\skills`。默认目录不存在时可以创建；使用自定义技能目录或其他 profile 时，以当前配置的技能目录为准。
+1. 下载 [laco-laoshifu-lapdex-0.3.0.zip](../dist/laco-laoshifu-lapdex-0.3.0.zip)，保留包内完整的 `laco-laoshifu` 文件夹。
+2. 在 Windows 文件资源管理器的地址栏输入 `%LOCALAPPDATA%\lapdex\skills`。设置了 `LAPDEX_HOME` 或使用命名 profile 时，选择该 profile 下的 `skills`。
 3. 将完整的 `laco-laoshifu` 文件夹解压到该技能目录下。最后应能找到下面两个文件：
 
 ```text
-%USERPROFILE%\.lapdex\skills\laco-laoshifu\SKILL.md
-%USERPROFILE%\.lapdex\skills\laco-laoshifu\references\kd\source\README.md
+%LOCALAPPDATA%\lapdex\skills\laco-laoshifu\SKILL.md
+%LOCALAPPDATA%\lapdex\skills\laco-laoshifu\references\kd\source\README.md
 ```
 
 4. 等待技能列表刷新；所核对版本约需 30 秒，必要时重新打开 Lapdex。
@@ -120,6 +121,8 @@
 
 完成文档内容后，助手可主动询问是否对齐模板或做轻体检。明确要求对齐，或明确接受对齐邀约后才会套用模板。轻体检按请求列出问题。
 
+只想查版式时，可以说“给这个文件夹做轻体检，逐份列出发现”。Word 检查各节页边距与页眉 Logo，Excel 检查表头行和常规打印右页眉的图片占位，PPT 检查每页 Logo 和显式设置的过小字号。该模式只读取原件，结果直接显示在对话中。要生成规范化副本，可以这样说。
+
 ```text
 用拉可老师傅处理“用户选定的材料（待规范化）”中的 Word、Excel、PPT。
 先检查 Office 和 Python 依赖，列出将处理的文件与所用模板版本。
@@ -192,13 +195,15 @@
 通常可以让 Lapdex 代为运行检查。需要自己排查时，下面命令在 **PowerShell** 中执行，不要求切换到源码目录。自定义技能目录的用户，请将第一行改成实际安装路径。
 
 ```powershell
-$lapdexSkillRoot = Join-Path ([Environment]::GetFolderPath('UserProfile')) '.lapdex\skills\laco-laoshifu'
+$lapdexProfileRoot = if ($env:LAPDEX_HOME) { $env:LAPDEX_HOME } else { Join-Path $env:LOCALAPPDATA 'lapdex' }
+$lapdexSkillRoot = Join-Path $lapdexProfileRoot 'skills\laco-laoshifu'
 $lapdexResourceRoot = Join-Path $lapdexSkillRoot 'references\kd'
 
 # 使用当前电脑可用的 Python 3.10+；也可将 python 替换为 py -3
 python (Join-Path $lapdexResourceRoot 'source\tools\kb.py') abbr '硼扩散' --json
 python (Join-Path $lapdexResourceRoot 'source\tools\kb.py') verify
 python (Join-Path $lapdexResourceRoot 'skills\laplace-office-standardize\scripts\office.py') doctor
+python (Join-Path $lapdexResourceRoot 'skills\laplace-office-standardize\scripts\office.py') inspect "<实际的 Office 文件或目录>"
 ```
 
 `verify` 检查本地资料完整性，不代表工艺适用性已经核准；`doctor` 检查依赖、配置和模板，不会启动 Office，也不代表版式已经验收。
@@ -221,7 +226,7 @@ python (Join-Path $lapdexResourceRoot 'skills\laplace-office-standardize\scripts
 
 ## 8. 本版能力与验证范围
 
-**v0.2.5 通过一个技能入口提供六类工作流**，涵盖业务知识与名称消歧、数据分析、技术文档、程序开发、知识维护和 Office 规范化。知识沉淀和对齐模板保留主动邀约，在用户明确要求或明确接受相应邀约后执行。
+**v0.3.0 通过一个技能入口提供六类工作流**，涵盖业务知识与名称消歧、数据分析、技术文档、程序开发、知识维护和 Office 规范化。知识沉淀和对齐模板保留主动邀约，在用户明确要求或明确接受相应邀约后执行。
 
 <a id="memory"></a>
 
@@ -231,7 +236,7 @@ python (Join-Path $lapdexResourceRoot 'skills\laplace-office-standardize\scripts
 - 查看：“用拉可老师傅查看本项目记忆。”
 - 管理：“把本项目记忆里的报告顺序改成先写背景”“忘掉这条报告顺序约定”或“回退到这条记忆的上一个版本”。
 
-发行适配基线为已静态核对的 Lapdex `2026.6993.738.0`。v0.2.5 已验证归档、隔离安装与升级、Lapdex 命令行技能发现及知识库完整性。会话中的工作流选择和实际文件输出仍需实机检查。
+v0.3.0 已用 Windows 版 Lapdex 的本地广场打包器验包，并在隔离技能目录核对资源。实际调用 Microsoft Word、Excel、PowerPoint 完成了三份样例的体检、模板对齐、原件哈希核验和 PDF 导出。广场服务端扫描、审核和对话模型的自动选技不在这次本地验证范围内。[适配规范与验证记录](lapdex.md#verification)
 
 首页和案例页保留的是已有知识与 Office 工具的实际示例，不能作为 Lapdex 实机调用记录，也尚无统计意义上的准确率或工时收益结论。
 

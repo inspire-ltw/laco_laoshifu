@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 import warnings
 import zipfile
 
@@ -28,6 +29,13 @@ class PackagingTests(unittest.TestCase):
 
     def build(self):
         return package.build_archive(self.temp / "dist")
+
+    def test_default_install_dir_uses_host_profile_and_windows_data_directory(self):
+        with patch.dict(os.environ, {"LAPDEX_HOME": str(self.temp / "profile")}):
+            self.assertEqual(package.default_skills_dir(), self.temp / "profile" / "skills")
+        with patch.dict(os.environ, {"LAPDEX_HOME": "", "LOCALAPPDATA": str(self.temp),
+                                     "LAPDEX_DATA_DIR_SUFFIX": ""}), patch.object(sys, "platform", "win32"):
+            self.assertEqual(package.default_skills_dir(), self.temp / "lapdex" / "skills")
 
     def rewrite(self, original, replacements=None, extra=()):
         rewritten = self.temp / "changed.zip"
@@ -98,6 +106,29 @@ class PackagingTests(unittest.TestCase):
             name = f"{package.RESOURCE_ROOT}/source/" + record["path"]
             self.assertEqual(payload[name], (ROOT / "source" / record["path"]).read_bytes())
             self.assertEqual(package.sha256(payload[name]), record["sha256"])
+
+    def test_plaza_root_metadata_and_offline_install(self):
+        archive = package.build_archive(self.temp, plaza=True)
+        manifest, payload = package.read_archive(archive)
+        with zipfile.ZipFile(archive) as source:
+            self.assertIn("SKILL.md", source.namelist())
+            self.assertLessEqual(sum(part.file_size for part in source.infolist()), 30 * package.MIB)
+        self.assertEqual(manifest["version"], package.VERSION)
+        self.assertFalse(package.INSTALL_FILES.intersection(payload))
+        installed = package.install_archive(archive, self.temp / "技能")
+        self.assertTrue((installed / package.RESOURCE_ROOT / "skills/laplace-office-standardize/scripts/office.py").is_file())
+        with self.assertRaisesRegex(ValueError, "name/version"):
+            package.validate_entry(payload["SKILL.md"], "0.0.0")
+
+    def test_plaza_file_limits_and_legacy_releases(self):
+        archive = package.build_archive(self.temp, plaza=True)
+        additions = [(f"notes/{n}.md", b"") for n in range(201)]
+        with self.assertRaisesRegex(ValueError, "200 files"):
+            package.read_archive(self.rewrite(archive, extra=additions))
+        with self.assertRaisesRegex(ValueError, "Unsupported plaza entry"):
+            package.read_archive(self.rewrite(archive, extra=[(".env", b"")]))
+        old = ROOT / "dist/laco-laoshifu-lapdex-0.2.5.zip"
+        self.assertEqual(package.read_archive(old)[0]["version"], "0.2.5")
 
     def test_existing_build_and_install_are_preserved(self):
         archive = self.build()

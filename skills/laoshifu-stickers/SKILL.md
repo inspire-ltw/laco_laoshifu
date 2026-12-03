@@ -1,6 +1,14 @@
 ---
 name: laoshifu-stickers
-description: 用户用「【表情包】」或「表情包」发起搜图时，从老师傅表情包中按指定意图或对话语境找最贴切的一张，在回复里显示原图。
+description: 用「【表情包】」或「表情包」搜图，按指定文案或对话语境显示一张老师傅表情.
+version: 0.1.0
+author: inspire-ltw
+platforms: [linux, macos, windows]
+metadata:
+  lapdex:
+    category: creative
+    tags: [stickers, images, chinese]
+    related_skills: [laco-laoshifu]
 ---
 
 # 老师傅表情包
@@ -15,3 +23,7 @@ description: 用户用「【表情包】」或「表情包」发起搜图时，�
 
 - Lapdex 可用 `skill_view` 读取 `references/catalog.md`。在回复中独立一行写 `MEDIA:<原图绝对路径>`，用实际绝对路径替换占位内容。
 - Codex 用 Markdown 图片语法内嵌原图，图片地址填选中文件的绝对路径。含空格的路径用尖括号括起来。
+
+## 核验
+
+从当前安装的索引取文件名。源码目录提供 PNG，技能广场包提供相同像素尺寸的 WebP，两种安装都保留原 GIF。试发 `【表情包】催大家吃饭` 时应显示「干饭提醒小助手」，试发 `【表情包】为你骄傲` 时应显示「你是拉普的骄傲」动图。
