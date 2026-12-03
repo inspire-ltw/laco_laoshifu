@@ -1,6 +1,8 @@
-# 拉可老师傅
+<p align="center">
+  <img src="docs/images/laco-laoshifu-logo-v1.png" alt="拉可老师傅 Logo：蓝色鸟师傅手持技术手册并点赞" width="320">
+</p>
 
-<img align="right" src="docs/images/laco-laoshifu-logo-v1.png" alt="拉可老师傅 Logo：蓝色鸟师傅手持技术手册并点赞" width="104">
+# 拉可老师傅
 
 **让 AI 听懂你的行话，查资料有依据，交文件更省事。**
 
@@ -9,8 +11,6 @@
 **[下载技能包](dist/laco-laoshifu-lapdex-0.2.5.zip) · [立即试用](#quick-start) · [老师傅表情包](#stickers) · [看真实效果](#results) · [Lapdex 用户手册](docs/usage.md)**
 
 ## 能力总览
-
-[![懂黑话、懂专业、爱学习、办杂事、慧表达五项能力都围绕光伏知识库展开。互联网公开文档约 39.2 万 tokens，参考专业书籍 8 部，整理专业术语 84 条，内置拉可可表情包 75 张，索引公开专利文献 709 篇。](docs/images/laco-laoshifu-overview.webp)](docs/images/laco-laoshifu-overview.webp)
 
 光伏工艺与设备专题取材于 **38 份互联网公开文献**，所用公开文本合计约 **39.2 万 tokens**。知识库还从拉普拉斯招股书与公开专利资料中整理出 **709 篇境内专利文献的索引**，可按题名或编号查回出处。 [知识库资料目录](source/references/README.md) · [逐篇 token 统计](docs/overview-source-counts.tsv)
 
@@ -25,6 +25,8 @@
 - **慧表达**，内置海量拉可可表情包，智慧灵动，能按场景和语气选出贴切的一张，让工作交流更有趣。
 
 **当前发行：Lapdex 技能包 v0.2.5，提供一个入口、六类业务工作流，支持“爱学习”本机私有记忆，并提供 Windows 一键安装脚本。** [查看版本范围](docs/usage.md#version)
+
+[![懂黑话、懂专业、爱学习、办杂事、慧表达五项能力都围绕光伏知识库展开。互联网公开文档约 39.2 万 tokens，参考专业书籍 8 部，整理专业术语 84 条，内置拉可可表情包 75 张，索引公开专利文献 709 篇。](docs/images/laco-laoshifu-overview.webp)](docs/images/laco-laoshifu-overview.webp)
 
 <a id="explicit-actions"></a>
 
