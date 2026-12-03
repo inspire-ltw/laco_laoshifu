@@ -33,6 +33,8 @@ python scripts/office.py apply "<输入目录的绝对路径>" --output "<新输
 
 其他配置在子命令前加 `--profile "配置路径"`。对齐已获明确同意且所用模板缺失，或用户要求生成模板时，运行 `templates`（不覆盖已有文件）。复杂表格、PPT 画布及对象边界见 [格式与保真约定](references/format-contract.md)。脚本不重写正文或重算业务指标。
 
+Windows 上的 `doctor` 同时报告 `powershell` 和 `powershell_execution_policy`。当前 shell 需要获准运行随包的 `office_worker.ps1` 才能执行对齐。若策略为 `Restricted`，向用户说明具体限制，仍可完成只读体检和任务预演。
+
 ## 检查与交付
 
 - `inspect` 将 JSON 打印到标准输出。Word 查各节页边距和页眉 Logo，Excel 查配置指定的表头行和常规打印右页眉图片占位，PPT 查逐页受管 Logo 和显式过小字号。逐项报告 `findings`，`checked` 表示这些结构检查通过。若文件损坏或不受支持，保留该文件的 `failed` 原因，继续检查同批文件。

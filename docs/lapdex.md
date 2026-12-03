@@ -102,7 +102,7 @@ Windows 桌面版随包提供 `lapdex_cli/skills_plaza.py` 和 `tools/skill_mana
 
 2026-12-03，使用 Windows 版 Lapdex `2026.7976.3444.0` 的本地 `build_package` 和 frontmatter 校验函数读取两个广场 ZIP。主技能共 84 个文件，表情包共 77 个文件。另行核对了 75 张表情的索引和变体、74 张静态图的像素尺寸，以及动图的 SHA-256。
 
-Office 验证使用随仓库提供的 Word、Excel 和 PowerPoint 原件。从隔离安装目录运行 `inspect` 能分别指出页眉 Logo、打印页眉图片占位和幻灯片 Logo 问题。经 Windows 桌面 Office 实际处理，三个输出均有副本和单页 PDF，原件哈希一致，副本内容保真检查和再次体检通过。模板版本为草案 0.1。
+Office 验证使用随仓库提供的 Word、Excel 和 PowerPoint 原件。从隔离安装目录运行 `inspect` 能分别指出页眉 Logo、打印页眉图片占位和幻灯片 Logo 问题。用 PowerShell 7 调用 Windows 桌面 Office 后，三个输出均有副本和单页 PDF，原件哈希一致，副本内容保真检查和再次体检通过。已逐页检查 Logo 和内容的位置。模板版本为草案 0.1。本机 Windows PowerShell 5.1 的有效执行策略为 `Restricted`，会阻止原生对齐脚本。`doctor` 会显示选用的 shell 路径及策略。
 
 本地回归覆盖打包与安装、知识库、Office 工具。广场服务端扫描、审核结果和在线会话选技需单独验证。
 

@@ -44,6 +44,14 @@ class OfficeTests(unittest.TestCase):
         self.assertEqual((width, height), (75, 67))
         self.assertEqual(office.digest(cfg['logo']), 'a7d14cbb03c0837fcb297c0eed9c1d1d012acda659464744ab62bc33e17e86c0')
 
+    def test_doctor_exposes_effective_policy_of_the_selected_shell(self):
+        self.assertIsNone(office.powershell_execution_policy(None))
+        report = office.subprocess.CompletedProcess([], 0, stdout='Restricted\n')
+        with patch.object(office.subprocess, 'run', return_value=report) as run:
+            self.assertEqual(office.powershell_execution_policy('selected-shell'), 'Restricted')
+        self.assertEqual(run.call_args.args[0][0], 'selected-shell')
+        self.assertTrue(run.call_args.args[0][-1].endswith(r'Microsoft.PowerShell.Security\Get-ExecutionPolicy'))
+
     def test_directory_structure_and_output_exclusion(self):
         nested = self.inputs / 'nested'
         nested.mkdir()

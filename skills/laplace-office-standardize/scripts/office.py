@@ -74,14 +74,34 @@ def powershell():
     return shutil.which('pwsh') or shutil.which('powershell')
 
 
+def powershell_execution_policy(shell):
+    if not shell:
+        return None
+    # Python can inherit another PowerShell edition's module path.
+    command = ("Import-Module (Join-Path $PSHOME "
+               "'Modules/Microsoft.PowerShell.Security/Microsoft.PowerShell.Security.psd1') -ErrorAction Stop\n"
+               r"Microsoft.PowerShell.Security\Get-ExecutionPolicy")
+    try:
+        result = subprocess.run([shell, '-NoLogo', '-NoProfile', '-NonInteractive',
+                                 '-Command', command],
+                                capture_output=True, text=True, errors='replace', timeout=10)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if result.returncode:
+        return None
+    return result.stdout.strip() or None
+
+
 def doctor(profile_path):
     profile, width, height = load_profile(profile_path, False)
     result = {'platform': sys.platform, 'profile': profile['_path'],
               'approval_status': profile['approval_status'], 'logo_pixels': [width, height],
-              'logo_sha256': digest(profile['logo']), 'office': {}, 'powershell': None}
+              'logo_sha256': digest(profile['logo']), 'office': {}, 'powershell': None,
+              'powershell_execution_policy': None}
     if sys.platform == 'win32':
         import winreg
         result['powershell'] = powershell()
+        result['powershell_execution_policy'] = powershell_execution_policy(result['powershell'])
         for kind, prog_id in [('word', 'Word.Application'), ('excel', 'Excel.Application'), ('powerpoint', 'PowerPoint.Application')]:
             try:
                 with winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, prog_id):
