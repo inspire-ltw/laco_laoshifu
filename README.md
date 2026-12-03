@@ -29,7 +29,9 @@
 | `太棒了【表情包】` | 特别棒 |
 | `表情包：为你骄傲` | 你是拉普的骄傲（GIF） |
 
-<img src="skills/laoshifu-stickers/assets/41-干饭提醒小助手-01.png" alt="干饭提醒小助手" width="180">
+[![老师傅表情包合订本，75 张表情组成的方形矩阵](docs/images/laoshifu-stickers-grid.png)](docs/images/laoshifu-stickers-grid.png)
+
+点击查看大图。合订本中的 GIF 使用首帧。
 
 ### 安装到 Lapdex
 
