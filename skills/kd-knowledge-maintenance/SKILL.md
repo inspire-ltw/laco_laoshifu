@@ -1,9 +1,11 @@
 ---
 name: kd-knowledge-maintenance
-description: 在用户要求更新 KD 本地知识库时导入资料、核对冲突，维护概念多简称、数据集代号、出处与索引；适用于 source 知识和 skills 路由维护，不因普通查询自动改写知识库。
+description: 按用户明确的维护指令或确认的录入邀约，导入 KD 资料、核对冲突并维护简称、数据集代号、出处与索引。适用于 source 知识和 skills 路由维护。
 ---
 
 # KD 知识库维护
+
+收到用户明确的入库、纠错或更新指令，或用户明确接受对应邀约后，才写入知识库。内容或目标不清时核对范围。明确要保存为个人约定时转入[私有记忆工作流](../laplace-learning/SKILL.md)。普通查阅和本次答复中的术语确认按当前任务处理。
 
 按真实路径向上定位 KD 项目根，先读 [知识库入口](../../source/README.md)、`source/catalog.json` 与 [缺口与冲突](../../source/knowledge/gaps-and-conflicts.md)，确认更新主题、来源与覆盖范围。临时假设不自动升级为共享知识；现场字典、状态表、配方与验收要求须附来源、版本、生效范围与确认状态。一词多义按 [名称消歧流程](../../source/workflows/name-disambiguation.md) 保留局部 `scope`，不因单次判断推广全库。
 

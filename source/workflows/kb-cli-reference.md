@@ -1,6 +1,6 @@
 # `kb.py` 检索、简称与维护命令参考
 
-从 `D:\work\KD` 运行（Python 3.10+，仅用标准库）。工具按脚本真实路径定位知识库，可在任意目录调用。
+下面的命令从包含 `source/` 的项目根目录运行（Python 3.10+，仅用标准库）。工具按脚本真实路径定位知识库。
 
 ## 常用检索与校验命令
 
@@ -15,12 +15,11 @@ python source/tools/kb.py index --check
 python source/tools/kb.py verify
 ```
 
-Windows 本机 `python` 若指向应用执行别名，可调用指定解释器：
+Windows 上可按已安装的 Python 运行方式选择命令。以下示例使用 Python 启动器。
 
 ```powershell
-$kdPython = 'C:\Users\tianw\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe'
-& $kdPython source/tools/kb.py search "LPCVD 压力"
-& $kdPython -m unittest discover -s source/tests -v
+py -3 source/tools/kb.py search "LPCVD 压力"
+py -3 -m unittest discover -s source/tests -v
 ```
 
 ## 检索与简称规则说明
@@ -31,10 +30,10 @@ $kdPython = 'C:\Users\tianw\.cache\codex-runtimes\codex-primary-runtime\dependen
 
 ## 更新快照与维护索引
 
-普通整理优先编辑 `knowledge/` 与 `workflows/`，保留 `references/kd/` 只读原文。仅在明确要求导入/更新原文快照时执行：
+用户明确要求更新知识库或明确接受入库邀约后，优先编辑 `knowledge/` 与 `workflows/`，保留 `references/kd/` 只读原文。使用 `snapshot` 前确认用户已授权导入或更新原文快照。
 
 ```powershell
-python source/tools/kb.py snapshot --source 'C:\work\OEE\git\OEE_algo\KD\OEE_docs\kd'
+python source/tools/kb.py snapshot --source "用户指定的原始资料目录"
 # 原文变化时审阅差异后加 --update
 python source/tools/kb.py crosswalk
 python source/tools/kb.py index

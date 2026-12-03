@@ -14,4 +14,4 @@ description: 用户用「【表情包】」或「表情包」发起搜图时，�
 ## 回复格式
 
 - Lapdex 可用 `skill_view` 读取 `references/catalog.md`。在回复中独立一行写 `MEDIA:<原图绝对路径>`，用实际绝对路径替换占位内容。
-- Codex 用 Markdown 图片语法 `![文案](<原图绝对路径>)`，用实际绝对路径替换占位内容。
+- Codex 用 Markdown 图片语法内嵌原图，图片地址填选中文件的绝对路径。含空格的路径用尖括号括起来。

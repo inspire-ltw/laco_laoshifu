@@ -10,12 +10,23 @@
 
 - **懂黑话**：从业务资料和工作交流中理解网上查不到的内部用语，经确认持续积累，越用越懂你的工作语言。
 - **懂专业**：内置光伏知识库，结合工艺、设备与数据背景查资料、做分析，让判断与产出更贴近实际业务。
-- **爱学习**：经你确认，将工作约定、个人偏好与私有知识沉淀为专属记忆，越用越懂你，越用越顺手。
-- **办杂事**：文档调格式、套模板、加 Logo、批量处理等琐碎工作，按既定规范自动处理，让你少做重复活。
+- **爱学习**：按你的明确指令保存工作约定、个人偏好与私有知识，并在适用任务中复用。
+- **办杂事**：按指令批量整理 Office 文档、对齐模板和添加 Logo，另存处理结果。
 
-**当前发行：Lapdex 技能包 v0.2.4，提供一个入口、六类业务工作流，支持“爱学习”本机私有记忆，并提供 Windows 一键安装脚本。** [查看版本范围](docs/usage.md#version)
+**当前发行：Lapdex 技能包 v0.2.5，提供一个入口、六类业务工作流，支持“爱学习”本机私有记忆，并提供 Windows 一键安装脚本。** [查看版本范围](docs/usage.md#version)
 
-**[下载技能包](dist/laco-laoshifu-lapdex-0.2.4.zip) · [立即试用](#quick-start) · [老师傅表情包](#stickers) · [看真实效果](#results) · [Lapdex 用户手册](docs/usage.md)**
+**[下载技能包](dist/laco-laoshifu-lapdex-0.2.5.zip) · [立即试用](#quick-start) · [老师傅表情包](#stickers) · [看真实效果](#results) · [Lapdex 用户手册](docs/usage.md)**
+
+<a id="explicit-actions"></a>
+
+## 知识沉淀与对齐模板
+
+拉可老师傅会按任务主动邀请你确认是否沉淀知识或对齐模板。你明确提出操作，或明确接受对应邀约后，才会保存知识或套用模板。
+
+| 功能 | 可以这样说 |
+|---|---|
+| 知识沉淀 | 「记住本项目报告先写结论」或「把这条已确认术语录入知识库」 |
+| 对齐模板 | 「把这份 Word 报告对齐到公司模板，另存副本」 |
 
 <a id="stickers"></a>
 
@@ -68,20 +79,20 @@
 直接在 Lapdex 对话里输入：
 
 ```text
-从 https://github.com/inspire-ltw/laco_laoshifu 拉取最新的release进行安装
+请按 https://github.com/inspire-ltw/laco_laoshifu 的 README 下载并安装当前 Lapdex 技能包。
 ```
 
-![在 Lapdex 对话输入框中输入从 GitHub 拉取最新 release 进行安装的提示词](docs/images/lapdex-install-from-github.png)
+![在 Lapdex 对话输入框中发起从 GitHub 安装的示意](docs/images/lapdex-install-from-github.png)
 
-需要当前会话可访问 GitHub、下载文件并执行安装操作。若没有可用的 Release，继续让 Lapdex 按仓库 README 下载 `dist/` 中的当前发行 ZIP 安装。
+需要当前会话可访问 GitHub、下载文件并执行安装操作。当前发行 ZIP 在 `dist/` 目录中。
 
 ### 2. Windows 一键安装
 
-下载并完整解压[当前技能包](dist/laco-laoshifu-lapdex-0.2.4.zip)，双击解压目录中的 `laco-laoshifu/install.bat`。需要已配置可用的 Lapdex CLI，且在终端中能运行 `lapdex`。脚本会切换到自身目录，再将当前目录 `.` 交给 CLI 安装，查看终端中的实际安装结果。
+下载并完整解压[当前技能包](dist/laco-laoshifu-lapdex-0.2.5.zip)，双击解压目录中的 `laco-laoshifu/install.bat`。需要已配置可用的 Lapdex CLI，且在终端中能运行 `lapdex`。脚本会切换到自身目录，再将当前目录 `.` 交给 CLI 安装，查看终端中的实际安装结果。
 
 ### 3. 在 Lapdex 对话中安装本地技能包
 
-下载并完整解压[当前技能包](dist/laco-laoshifu-lapdex-0.2.4.zip)，在 Lapdex 中选择解压目录的上一级作为工作目录，再在对话里输入：
+下载并完整解压[当前技能包](dist/laco-laoshifu-lapdex-0.2.5.zip)，在 Lapdex 中选择解压目录的上一级作为工作目录，再在对话里输入：
 
 ```text
 安装当前工作目录中“./laco-laoshifu”下的 skill
@@ -89,16 +100,16 @@
 
 ### 4. 手动复制安装
 
-下载[当前技能包](dist/laco-laoshifu-lapdex-0.2.4.zip)，将包内完整的 `laco-laoshifu` 文件夹解压到 `%USERPROFILE%\.lapdex\skills\`。使用自定义技能目录或其他 profile 时，以当前 Lapdex 配置为准。确保安装目录内同时包含 `SKILL.md` 和 `references/`。
+下载[当前技能包](dist/laco-laoshifu-lapdex-0.2.5.zip)，将包内完整的 `laco-laoshifu` 文件夹解压到 `%USERPROFILE%\.lapdex\skills\`。使用自定义技能目录或其他 profile 时，以当前 Lapdex 配置为准。确保安装目录内同时包含 `SKILL.md` 和 `references/`。
 
 ### 5. 使用源码中的 Python 安装器
 
 获取本仓库源码，在仓库根目录用 Python 3.10+ 执行：
 
 ```powershell
-python scripts/package_lapdex.py --check dist/laco-laoshifu-lapdex-0.2.4.zip
-python scripts/package_lapdex.py --install dist/laco-laoshifu-lapdex-0.2.4.zip --dry-run
-python scripts/package_lapdex.py --install dist/laco-laoshifu-lapdex-0.2.4.zip
+python scripts/package_lapdex.py --check dist/laco-laoshifu-lapdex-0.2.5.zip
+python scripts/package_lapdex.py --install dist/laco-laoshifu-lapdex-0.2.5.zip --dry-run
+python scripts/package_lapdex.py --install dist/laco-laoshifu-lapdex-0.2.5.zip
 ```
 
 自定义技能目录时，在安装命令后添加 `--skills-dir "<目标技能目录>"`（相对路径以执行安装命令时的工作目录为基准）。安装器会校验归档，目标目录已存在时拒绝覆盖。
@@ -178,7 +189,7 @@ python scripts/package_lapdex.py --install dist/laco-laoshifu-lapdex-0.2.4.zip
 1. **明确用途。** 结合材料确认读者、设备或工序范围、文档要求。
 2. **查清依据。** 检索术语与专业资料，核对来源、单位和适用条件。
 3. **编写与修订。** 沿用原有风格，给出修改摘要，保留冲突与待确认项。
-4. **整理格式。** 对文档副本应用选定模板、样式与 Logo。
+4. **按指令整理格式。** 收到明确的对齐指令或用户接受邀约后，对文档副本应用选定模板、样式与 Logo。
 5. **复核交付。** 核对业务内容、处理报告和实际版式，再采用输出。
 
 涉及重要含义不明的术语时，先确认相关解释；其他独立检查可以继续。行业典型参数保留参考性质，现场配方、报警限和质量判定以适用的批准资料为准。

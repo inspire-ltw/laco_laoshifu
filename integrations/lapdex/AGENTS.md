@@ -9,16 +9,18 @@
 | 领域问答、中文简称/英文缩写/数据集代号解释、判断该读哪些资料 | [kd-context](skills/kd-context/SKILL.md) |
 | CSV/Excel/SQL/日志、批次曲线、质量或 OEE 分析 | [kd-data-analysis](skills/kd-data-analysis/SKILL.md) |
 | 工艺说明、分析报告、需求、SOP 草稿和文档修改 | [kd-document-writing](skills/kd-document-writing/SKILL.md) |
-| Word/Excel/PPT 模板对齐、字体与版式规范、公司 Logo、批量规范化 | [laplace-office-standardize](skills/laplace-office-standardize/SKILL.md) |
+| Word/Excel/PPT 模板对齐、轻体检、公司 Logo 与模板库 | [laplace-office-standardize](skills/laplace-office-standardize/SKILL.md) |
 | 采集、清洗、指标计算、设备/工艺相关程序开发与审查 | [kd-software-development](skills/kd-software-development/SKILL.md) |
-| 导入新资料、纠错、补充口径和更新知识库 | [kd-knowledge-maintenance](skills/kd-knowledge-maintenance/SKILL.md) |
+| 用户明确要求导入新资料、纠错、补充口径或更新知识库，或确认入库邀约 | [kd-knowledge-maintenance](skills/kd-knowledge-maintenance/SKILL.md) |
 
 实体 skills 保存在用户指定的 `skills/`；`.agents/skills/` 中的目录联接用于本工作区自动发现。若没有自动加载，直接读取上表中的 `SKILL.md` 仍可使用。
 
 ## 工作约定
 
 - 采用用户本次明确的要求及经确认的现场定义；如果与旧资料冲突，指出差异、适用范围与出处。
-- Office 格式规范化使用 `laplace-office-standardize`。默认公司样式和三类模板为草案，Logo 为用户提供的原图；正式模板以适用版本为准。另存副本、检查内容保真并复核版式，不把格式调整扩展为专业结论改写。
+- 知识沉淀可在阶段交付时汇总未收录的简称或已确认约定，主动询问一次是否保存。收到用户明确指令或用户明确接受该项邀约后，才写入私有记忆或知识库。
+- 完成文档内容后，用户尚未选择时，主动询问是否对齐模板或做轻体检。收到明确的对齐指令或用户明确接受对齐邀约后，才套用模板。轻体检及模板库登记按明确指令或对各自邀约的明确同意执行。
+- 默认公司样式和三类模板为草案，Logo 为用户提供的原图；正式模板以适用版本为准。另存副本、检查内容保真并复核版式，不把格式调整扩展为专业结论改写。
 - `source/references/kd/` 是带 SHA-256 的原始资料快照。普通分析不要修改；维护时按维护 skill 更新。
 - 原始资料是技术参考，不代表已验证的现场工艺规范。时间、温度、压力、气体流量和质量指标的参考值不能直接成为生产控制值、验收限或报警阈值。
 - 区分原文事实、数据观察、分析推断、建议、待确认；重要结论给出原文文件与章节或行号。

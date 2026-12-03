@@ -1,6 +1,6 @@
 ---
 name: laplace-office-standardize
-description: 将拉普拉斯 Word、Excel、PPT（.docx/.xlsx/.pptx）按选定模板与公司样式规范化并应用公司 Logo，支持单文件/批量处理、轻体检与新文档加入模板库；仅在用户明确选择“对齐到模板”时生效，不改写业务结论。
+description: 支持 Word、Excel、PPT（.docx/.xlsx/.pptx）模板对齐、轻体检、公司 Logo 处理与模板库登记。按用户明确指令或对相应邀约的明确同意执行。
 ---
 
 # 拉普拉斯 Office 文档规范化
@@ -9,8 +9,8 @@ description: 将拉普拉斯 Word、Excel、PPT（.docx/.xlsx/.pptx）按选定�
 
 ## 触发时机与轻体检
 
-- **按需生效**：写文档或修改文档过程中，不静默套用模板；应主动询问用户是否需要**“对齐到公司模板”**或仅做**“轻体检”**（只输出字体混用、分页/表头、Logo 规范等问题清单，不改动原版式）。仅在用户明确选择“对齐到模板”后才执行套模板。
-- **新文档加入模板库**：当用户提供的新文档不属于当前模板库（[company-profile.json](assets/company-profile.json) 及已登记模板）时，**主动询问用户是否要将其加入模板库**。若用户选择“是”：
+- 文档交付时，用户尚未选择可主动询问是否对齐到公司模板或做轻体检。用户明确要求对齐，或明确接受对齐邀约后，才执行含模板对齐的 `office.py apply`。选择轻体检时，只交付字体、分页、表头、Logo 等问题清单。
+- 新文档不属于当前[模板库](assets/company-profile.json)时，可主动询问是否加入。收到明确登记指令或用户明确接受登记邀约后，按以下流程登记。
   1. 根据文件内容自动拟定**模板名称**（如“客户技术方案 Word 模板”）与**适用范围**（适用文档类型、受众、典型章节/表格特征）；
   2. 展示给用户确认后，再复制为新配置版本并登记模板路径、来源与 `approval_status=draft`，不覆盖已有模板。
 
@@ -29,7 +29,7 @@ python skills/laplace-office-standardize/scripts/office.py apply "输入文件�
 python skills/laplace-office-standardize/scripts/office.py apply "输入文件夹" --output "新的输出目录" --recursive --pdf
 ```
 
-其他配置在子命令前加 `--profile "配置路径"`；仅缺失模板或用户要求时运行 `templates`（不覆盖已有文件）。复杂表格、PPT 画布及对象边界见 [格式与保真约定](references/format-contract.md)。脚本不重写正文或重算业务指标。
+其他配置在子命令前加 `--profile "配置路径"`。对齐已获明确同意且所用模板缺失，或用户要求生成模板时，运行 `templates`（不覆盖已有文件）。复杂表格、PPT 画布及对象边界见 [格式与保真约定](references/format-contract.md)。脚本不重写正文或重算业务指标。
 
 ## 检查与交付
 

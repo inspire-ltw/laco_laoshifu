@@ -2682,9 +2682,9 @@
       "path": "workflows/kb-cli-reference.md",
       "category": "workflows",
       "title": "`kb.py` 检索、简称与维护命令参考",
-      "sha256": "eda7f26c471b0503b55e83fc60002fa39f1aeed0a224003afc04d66a8fd7cff4",
-      "bytes": 2433,
-      "line_count": 45,
+      "sha256": "6752ecb7577640600200ddd90ccfcce08cfd166d025784268d95951d159b3568",
+      "bytes": 2412,
+      "line_count": 44,
       "sections": [
         {
           "line": 1,
@@ -2697,12 +2697,12 @@
           "title": "常用检索与校验命令"
         },
         {
-          "line": 26,
+          "line": 25,
           "level": 2,
           "title": "检索与简称规则说明"
         },
         {
-          "line": 32,
+          "line": 31,
           "level": 2,
           "title": "更新快照与维护索引"
         }

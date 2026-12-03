@@ -1,6 +1,6 @@
 ---
 name: kd-context
-description: 为 KD 光伏工艺（TOPCon、硼扩/BK、PECVD/PE、LPCVD、PK、OD）与管式设备检索本地知识、查询中英文简称及一词多义消歧，遇到未收录简称时汇总询问录入；不用于无关行业问答。
+description: 为 KD 光伏工艺（TOPCon、硼扩/BK、PECVD/PE、LPCVD、PK、OD）与管式设备检索本地知识、查询中英文简称并消歧，遇到未收录简称时汇总邀请用户确认是否录入。
 ---
 
 # KD 业务上下文
@@ -20,7 +20,7 @@ description: 为 KD 光伏工艺（TOPCon、硼扩/BK、PECVD/PE、LPCVD、PK、
 - 检索：`python source/tools/kb.py search "硼扩散" --limit 5`，引用数字前打开命中的 `source/references/kd/` 原文。索引失效或工具不可用时改用 `rg -n "关键词" source/references/kd source/knowledge source/workflows`，不因此改写原文。
 - 查简称（支持单查与多词批量查）：`python source/tools/kb.py abbr BK PE PK --json`，或按概念查 `abbr 硼扩散`。同时核对 `kind`、`status`、`scope` 与 `sources`；候选不自动扩同义，不按拼音猜 LP/TX，局部证据不视为全厂规则，`curated_translation` 不称作原文明示。
 - **一词多义消歧**：按 [名称消歧流程](../../source/workflows/name-disambiguation.md) 结合上下文推断并注明依据；仍多义、证据不足或冲突时列 2–3 个候选向用户确认，确认前暂停依赖该含义的计算或结论。
-- **未收录简称汇总询问**：阅读文档或批量查词发现知识库未收录的新简称/缩写时，不在过程中逐条打断，任务阶段结束时**汇总询问一次**是否录入知识库。
+- 阅读文档或批量查词发现未收录的简称和缩写时，在阶段交付中汇总询问一次是否录入。收到明确指令或用户明确接受入库邀约后，按[知识维护工作流](../kd-knowledge-maintenance/SKILL.md)处理。
 
 ## 使用证据
 

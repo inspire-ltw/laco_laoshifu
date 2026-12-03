@@ -10,7 +10,7 @@ description: 分析 KD 光伏产线、管式设备、批次工艺、方阻/EL/PL
 ## 术语与取证
 
 - 检索背景用 `python source/tools/kb.py search "LPCVD" --limit 5`（索引异常时用 `rg` 查原文）；字段/日志含多个简称或代号时用 `python source/tools/kb.py abbr BK PE PK --json` 批量查证，结合 [名称对照表](../../source/knowledge/name-crosswalk.md) 核对 `status/scope`，保留 Voc、J₀、η 等符号与化学式。
-- 一词多义按 [名称消歧流程](../../source/workflows/name-disambiguation.md) 结合邻列、单位、路径与工序判断；无法确定时先列候选确认，确认前不做依赖含义的改名、合并或结论。遇到多个未收录代号时**汇总询问一次**是否录入。
+- 一词多义按 [名称消歧流程](../../source/workflows/name-disambiguation.md) 结合邻列、单位、路径与工序判断；无法确定时先列候选确认，确认前不做依赖含义的改名、合并或结论。未收录代号在阶段交付中汇总询问一次是否录入，按用户明确指令或对邀约的明确同意执行。
 
 ## 分析护栏
 
