@@ -17,8 +17,8 @@ v0.1.0 适配了六类工作流、带出处的本地知识库和 Office 规范�
 | [integrations/lapdex/SKILL.md](../integrations/lapdex/SKILL.md) | Lapdex 入口模板：触发描述、资源定位、工作流选择和执行边界 |
 | [scripts/package_lapdex.py](../scripts/package_lapdex.py) | 构建 ZIP、检查归档、预览安装和安装到指定技能目录 |
 | [tests/test_package_lapdex.py](../tests/test_package_lapdex.py) | 验证搬迁、文件保真、覆盖保护及归档异常处理 |
-| [dist/laco-laoshifu-lapdex-0.1.0.zip](../dist/laco-laoshifu-lapdex-0.1.0.zip) | 可直接解压安装的发行包 |
-| [dist/laco-laoshifu-lapdex-0.1.0.zip.sha256](../dist/laco-laoshifu-lapdex-0.1.0.zip.sha256) | 整个 ZIP 的 SHA-256 |
+| `dist/laco-laoshifu-lapdex-0.1.0.zip` | 首版可解压安装的发行包。可下载版本见[发行目录](../dist) |
+| `dist/laco-laoshifu-lapdex-0.1.0.zip.sha256` | 记录整个 ZIP 的 SHA-256，随同版本发行包提供 |
 
 `bundle-manifest.json` 是本项目生成的完整性清单；Lapdex 发现这个普通 skill 不依赖该清单。
 

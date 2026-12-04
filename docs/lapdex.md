@@ -111,7 +111,7 @@ v0.3.1 完整包通过 PowerShell 启动 Office，用户反馈执行策略为 `R
 
 从 v0.3.1 完整包升级后，在命令搜索路径中移除 PowerShell，并使用未安装 COM 扩展的 Python 运行 `apply --pdf`。Word、Excel 和 PowerPoint 按内置 0.1 草案模板生成了三份带 Logo 的副本和三份 PDF，原件 SHA-256 保持一致，副本通过只读体检。另在新目录生成了 DOTX、XLTX、POTX 和各自的 PDF，再用新模板对齐同一批样例并重复套用。
 
-本地回归覆盖打包与安装、知识库、Office 工具。广场服务端扫描、审核结果和在线会话选技需单独验证。
+测试机上的 Windows PowerShell 执行策略为 `Restricted`。逐页查看三个单页 PDF 后，确认 Word 页眉、Excel 打印页眉、PPT 右下角均显示 Logo。Lapdex 桌面版的 `lapdex skills list` 在两个隔离 profile 中都将主技能列为已启用。本地 67 项回归测试通过，覆盖打包与安装、知识库和 Office 工具。广场服务端扫描及审核由广场另行完成。
 
 2026-11-02 的宿主机验证结果：
 
