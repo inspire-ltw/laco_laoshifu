@@ -78,7 +78,7 @@ def office_mode():
         manifest = resource_root.parent.parent / 'bundle-manifest.json'
         if manifest.is_file():
             distribution = read_json(manifest).get('distribution')
-            if distribution in {'plaza', 'full'}:
+            if distribution in {'plaza', 'full', 'unified'}:
                 return 'read_only' if distribution == 'plaza' else 'full'
     return 'full' if NATIVE_WORKER.is_file() else 'read_only'
 

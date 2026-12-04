@@ -4,8 +4,6 @@ import shutil
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
-import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import package_stickers as stickers
@@ -31,14 +29,15 @@ class StickerTests(unittest.TestCase):
             (source / stickers.CATALOG).write_text(catalog, encoding="utf-8")
             for name in stickers.catalog_files(catalog):
                 shutil.copyfile(stickers.SOURCE / "assets" / name, source / "assets" / name)
-            with patch.object(stickers, "SOURCE", source):
-                result = stickers.build_archive(Path(temp) / "dist")
-            self.assertEqual(stickers.check_archive(result), 3)
-            with zipfile.ZipFile(result) as package:
-                self.assertIn("assets/28-懂-06.webp", package.namelist())
-                gif = "assets/24-你是拉普的骄傲.gif"
-                self.assertEqual(package.read(gif), (source / gif).read_bytes())
-            with zipfile.ZipFile(result, "a") as package:
-                package.writestr("assets/unlisted.webp", b"")
+            payload = stickers.sticker_payload(source)
+            self.assertEqual(stickers.validate_stickers(payload), 3)
+            self.assertIn("assets/28-懂-06.webp", payload)
+            gif = "assets/24-你是拉普的骄傲.gif"
+            self.assertEqual(payload[gif], (source / gif).read_bytes())
+            payload["assets/unlisted.webp"] = b""
             with self.assertRaisesRegex(ValueError, "disagree"):
-                stickers.check_archive(result)
+                stickers.validate_stickers(payload)
+
+
+if __name__ == "__main__":
+    unittest.main()

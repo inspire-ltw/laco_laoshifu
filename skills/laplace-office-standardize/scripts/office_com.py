@@ -14,6 +14,7 @@ import traceback
 
 WHEEL = Path(__file__).resolve().parents[1] / 'vendor' / 'comtypes-1.5.0-py3-none-any.whl'
 WHEEL_SHA256 = 'c648ed3b243b1eb3b7cb893a873d1b35104ca1c8922061f4b1efafeb255bacb5'
+CLIENT_SHA256 = 'b07ea7631cbf8b53cae63ea3f06bc20970cf59545deccc6e6d3659bc5b144c8b'
 LOGO = 'LaplaceDocs.CompanyLogo'
 APPLICATIONS = {'word': ('Word.Application', 'WINWORD.EXE', 'Documents'),
                 'excel': ('Excel.Application', 'EXCEL.EXE', 'Workbooks'),
@@ -26,9 +27,22 @@ if sys.platform == 'win32':
 def load_com():
     if sys.platform != 'win32':
         raise ValueError('Office COM requires Windows.')
-    if hashlib.sha256(WHEEL.read_bytes()).hexdigest() != WHEEL_SHA256:
+    vendor = WHEEL.parent
+    client = vendor / 'comtypes'
+    if client.is_dir():
+        # The release contains the original Python client modules as files. Check their names and bytes.
+        paths = sorted((p.relative_to(vendor).as_posix(), p) for p in client.rglob('*.py'))
+        checksum = hashlib.sha256()
+        for name, path in paths:
+            checksum.update(name.encode('utf-8') + b'\0' + hashlib.sha256(path.read_bytes()).digest())
+        if checksum.hexdigest() != CLIENT_SHA256:
+            raise ValueError('Bundled Office COM source checksum mismatch. Reinstall the unified package.')
+        library = vendor
+    elif WHEEL.is_file() and hashlib.sha256(WHEEL.read_bytes()).hexdigest() == WHEEL_SHA256:
+        library = WHEEL  # Source checkout.
+    else:
         raise ValueError('Bundled comtypes checksum mismatch. Reinstall the full package.')
-    sys.path.insert(0, str(WHEEL))
+    sys.path.insert(0, str(library))
     from comtypes import CLSCTX_LOCAL_SERVER
     from comtypes.client import CreateObject
     return lambda prog_id: CreateObject(prog_id, clsctx=CLSCTX_LOCAL_SERVER, dynamic=True)

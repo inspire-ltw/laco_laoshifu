@@ -1,10 +1,10 @@
 """Observable packaging, provenance, and safe-install behavior."""
 from __future__ import annotations
 
-import importlib.util
 import json
 import os
 from pathlib import Path
+import shutil
 import stat
 import subprocess
 import sys
@@ -16,19 +16,25 @@ import zipfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SPEC = importlib.util.spec_from_file_location("package_lapdex", ROOT / "scripts" / "package_lapdex.py")
-package = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(package)
+sys.path.insert(0, str(ROOT / "scripts"))
+import package_lapdex as package
+import package_stickers as stickers
 
 
 class PackagingTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        temporary = tempfile.TemporaryDirectory(prefix="lapdex-unified-fixture-")
+        cls.addClassCleanup(temporary.cleanup)
+        cls.archive = package.build_archive(Path(temporary.name))
+
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory(prefix="lapdex-package-test-")
         self.temp = Path(self.temporary.name)
         self.addCleanup(self.temporary.cleanup)
 
     def build(self):
-        return package.build_archive(self.temp / "dist")
+        return self.archive
 
     def test_default_install_dir_uses_host_profile_and_windows_data_directory(self):
         with patch.dict(os.environ, {"LAPDEX_HOME": str(self.temp / "profile")}):
@@ -73,8 +79,8 @@ class PackagingTests(unittest.TestCase):
         self.assertIn(memory_workflow, payload)
         self.assertIn(memory_workflow.encode("utf-8"), payload["SKILL.md"])
         self.assertFalse(any("private-memory" in Path(name).parts for name in payload))
-        checksum_line = archive.with_name(archive.name + ".sha256").read_text(encoding="ascii")
-        self.assertEqual(checksum_line.split()[0], package.sha256(archive.read_bytes()))
+        self.assertEqual(list(archive.parent.iterdir()), [archive])
+        self.assertIn(package.sha256(archive.read_bytes()), result.stdout)
         skills_dir = self.temp / "install" / "skills"
         planned = package.install_archive(archive, skills_dir, dry_run=True)
         self.assertFalse(skills_dir.exists())
@@ -107,28 +113,51 @@ class PackagingTests(unittest.TestCase):
             self.assertEqual(payload[name], (ROOT / "source" / record["path"]).read_bytes())
             self.assertEqual(package.sha256(payload[name]), record["sha256"])
 
-    def test_plaza_root_metadata_and_offline_install(self):
-        archive = package.build_archive(self.temp, plaza=True)
+    def test_single_root_bundle_includes_stickers_and_offline_office(self):
+        archive = self.build()
         manifest, payload = package.read_archive(archive)
+        self.assertEqual((manifest["version"], manifest["distribution"]), (package.VERSION, "unified"))
         with zipfile.ZipFile(archive) as source:
+            package.check_plaza_members(archive, source)
             self.assertIn("SKILL.md", source.namelist())
-            self.assertLessEqual(sum(part.file_size for part in source.infolist()), 30 * package.MIB)
-        self.assertEqual(manifest["version"], package.VERSION)
-        self.assertEqual(manifest["distribution"], "plaza")
-        self.assertTrue({package.OFFICE_WORKER, package.OFFICE_LIBRARY}.isdisjoint(payload))
-        self.assertTrue(all(Path(name).suffix.lower() not in package.WINDOWS_EXECUTABLE_SUFFIXES for name in payload))
-        self.assertIn("office_mode: read_only", payload["SKILL.md"].decode())
-        self.assertFalse(package.INSTALL_FILES.intersection(payload))
-        installed = package.install_archive(archive, self.temp / "技能")
-        self.assertTrue((installed / package.RESOURCE_ROOT / "skills/laplace-office-standardize/scripts/office.py").is_file())
+        nested = {k.removeprefix(package.STICKER_ROOT + "/"): v for k, v in payload.items()
+                  if k.startswith(package.STICKER_ROOT + "/")}
+        self.assertEqual(stickers.validate_stickers(nested), 75)
+        self.assertIn("【表情包】", payload["SKILL.md"].decode())
+        self.assertIn(package.OFFICE_WORKER, payload)
+        self.assertIn(f"{package.OFFICE_VENDOR}/comtypes/client/dynamic.py", payload)
+        self.assertFalse(any(Path(name).suffix.lower() in package.WINDOWS_EXECUTABLE_SUFFIXES | {".zip", ".whl"} for name in payload))
         with self.assertRaisesRegex(ValueError, "name/version"):
             package.validate_entry(payload["SKILL.md"], "0.0.0")
-        manifest["distribution"] = "full"
+        manifest["distribution"] = "plaza"
         with self.assertRaisesRegex(ValueError, "distribution"):
             package.read_archive(self.rewrite(archive, {package.MANIFEST_NAME: json.dumps(manifest).encode()}))
 
+    def test_extracted_installer_validates_and_upgrades_with_backup(self):
+        root = self.temp / "unpacked"
+        with zipfile.ZipFile(self.build()) as release:
+            release.extractall(root)
+        skills = self.temp / "本机技能"
+        cmd = [sys.executable, "-I", "-X", "utf8", "-B", str(root / "install.py"), "--skills-dir", str(skills)]
+        def run(*args):
+            return subprocess.run([*cmd, *args], cwd=self.temp, capture_output=True, encoding="utf-8", timeout=30)
+        self.assertEqual(run("--dry-run").returncode, 0)
+        self.assertFalse(skills.exists())
+        old = package.install_archive(ROOT / "dist/laco-laoshifu-plaza-0.3.2.zip", skills)
+        (old / "my-notes.txt").write_text("keep")
+        self.assertEqual(run().returncode, 0)
+        self.assertTrue((old / package.OFFICE_WORKER).is_file())
+        self.assertTrue((old / package.STICKER_ROOT / "references/catalog.md").is_file())
+        self.assertEqual((old / "my-notes.txt").read_text(), "keep")
+        self.assertEqual(len(list(skills.glob(".laco-laoshifu.bak-*"))), 1)
+        (root / "SKILL.md").write_text("changed")
+        rejected = run()
+        self.assertNotEqual(rejected.returncode, 0)
+        self.assertIn("checksum", rejected.stderr)
+        self.assertNotEqual((old / "SKILL.md").read_text(encoding="utf-8"), "changed")
+
     def test_plaza_file_limits_and_legacy_releases(self):
-        archive = package.build_archive(self.temp, plaza=True)
+        archive = ROOT / "dist/laco-laoshifu-plaza-0.3.2.zip"
         additions = [(f"notes/{n}.md", b"") for n in range(201)]
         with self.assertRaisesRegex(ValueError, "200 files"):
             package.read_archive(self.rewrite(archive, extra=additions))
@@ -136,9 +165,8 @@ class PackagingTests(unittest.TestCase):
             package.read_archive(self.rewrite(archive, extra=[(".env", b"")]))
         with self.assertRaisesRegex(ValueError, "Windows executable"):
             package.read_archive(self.rewrite(archive, extra=[("references/new/tool.PS1", b"")]))
-        for file in (package.OFFICE_WORKER, package.OFFICE_LIBRARY):
-            with self.assertRaisesRegex(ValueError, "Full-only Office component"):
-                package.read_archive(self.rewrite(archive, extra=[(file, b"")]))
+        with self.assertRaisesRegex(ValueError, "Unsupported plaza entry"):
+            package.read_archive(self.rewrite(archive, extra=[(package.OFFICE_LIBRARY, b"")]))
         with self.assertRaisesRegex(ValueError, r"\.ps1"):
             package.read_archive(ROOT / "dist/laco-laoshifu-plaza-0.3.0.zip")
         old = ROOT / "dist/laco-laoshifu-lapdex-0.2.5.zip"
@@ -150,7 +178,7 @@ class PackagingTests(unittest.TestCase):
         self.assertTrue((target / package.LEGACY_OFFICE_WORKER).is_file())
         personal = target / "notes.txt"
         personal.write_text("keep")
-        archive = package.build_archive(self.temp, plaza=True)
+        archive = ROOT / "dist/laco-laoshifu-plaza-0.3.2.zip"
         package.install_archive(archive, skills, upgrade=True)
         self.assertFalse((target / package.OFFICE_WORKER).exists())
         self.assertFalse((target / package.LEGACY_OFFICE_WORKER).exists())
@@ -177,7 +205,7 @@ class PackagingTests(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("完整安装包", result.stderr)
         self.assertFalse(output.exists())
-        self.assertEqual(package.read_archive(self.build())[0]["distribution"], "full")
+        self.assertEqual(package.read_archive(self.build())[0]["distribution"], "unified")
 
     @unittest.skipUnless(os.name == "nt" and os.environ.get("LACO_TEST_OFFICE_COM") == "1",
                          "Set LACO_TEST_OFFICE_COM=1 to run with the desktop Office applications")
@@ -187,7 +215,7 @@ class PackagingTests(unittest.TestCase):
         package.install_archive(old, skills)
         target = package.install_archive(self.build(), skills, upgrade=True)
         self.assertFalse((target / package.LEGACY_OFFICE_WORKER).exists())
-        self.assertTrue((target / package.OFFICE_LIBRARY).is_file())
+        self.assertTrue((target / package.OFFICE_VENDOR / "comtypes/__init__.py").is_file())
         inputs = ROOT / "docs/examples/office/before"
         output = self.temp / "规范化结果"
         env = dict(os.environ, PATH=str(self.temp / "empty-path"))
@@ -212,10 +240,12 @@ class PackagingTests(unittest.TestCase):
         self.assertTrue(all(f["status"] == "checked" for f in run("inspect", output)["files"]))
 
     def test_existing_build_and_install_are_preserved(self):
-        archive = self.build()
+        archive = self.temp / "dist" / package.ARCHIVE_NAME
+        archive.parent.mkdir()
+        shutil.copyfile(self.build(), archive)
         original = archive.read_bytes()
         with self.assertRaises(FileExistsError):
-            self.build()
+            package.build_archive(archive.parent)
         self.assertEqual(archive.read_bytes(), original)
         self.assertEqual(package.build_archive(self.temp / "dist", force=True), archive)
         installed = package.install_archive(archive, self.temp / "skills")
@@ -233,15 +263,15 @@ class PackagingTests(unittest.TestCase):
     def test_corrupt_payload_and_unlisted_file_are_rejected(self):
         archive = self.build()
         changed = self.rewrite(archive, {
-            f"laco-laoshifu/{package.RESOURCE_ROOT}/source/README.md": b"changed"})
+            f"{package.RESOURCE_ROOT}/source/README.md": b"changed"})
         with self.assertRaisesRegex(ValueError, "checksum"):
             package.read_archive(changed)
-        changed = self.rewrite(archive, extra=[("laco-laoshifu/unlisted.txt", b"extra")])
+        changed = self.rewrite(ROOT / "dist/laco-laoshifu-plaza-0.3.2.zip", extra=[("unlisted.txt", b"extra")])
         with self.assertRaisesRegex(ValueError, "every payload"):
             package.read_archive(changed)
 
     def test_path_traversal_duplicates_case_collisions_and_links_are_rejected(self):
-        archive = self.build()
+        archive = ROOT / "dist/laco-laoshifu-lapdex-0.3.2.zip"
         for name in ("laco-laoshifu/../escape", "/absolute", "laco-laoshifu/C:/escape",
                      "laco-laoshifu\\escape", "laco-laoshifu/SKILL.md", "laco-laoshifu/skill.md"):
             with self.subTest(name=name):
@@ -266,8 +296,8 @@ class PackagingTests(unittest.TestCase):
                 record["bytes"] = len(modified)
                 record["sha256"] = package.sha256(modified)
         changed = self.rewrite(archive, {
-            "laco-laoshifu/" + name: modified,
-            "laco-laoshifu/bundle-manifest.json": json.dumps(manifest).encode("utf-8"),
+            name: modified,
+            package.MANIFEST_NAME: json.dumps(manifest).encode("utf-8"),
         })
         with self.assertRaisesRegex(ValueError, "Original snapshot"):
             package.read_archive(changed)

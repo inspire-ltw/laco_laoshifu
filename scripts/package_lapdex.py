@@ -3,74 +3,47 @@
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timezone
-import hashlib
 import json
 import os
 from pathlib import Path, PurePosixPath
 import re
-import shutil
 import stat
 import subprocess
 import sys
 import tempfile
 import zipfile
 
+from install_lapdex import (MANIFEST_NAME, SKILL_NAME, default_skills_dir, install_payload, is_link,
+                            manifest_version, safe_relative, sha256, verify_records)
+from package_stickers import SLUG as STICKER_NAME, sticker_payload, validate_stickers
+
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-SKILL_NAME = "laco-laoshifu"
-VERSION = "0.3.2"
+VERSION = "0.4.0"
 ARCHIVE_NAME = f"{SKILL_NAME}-lapdex-{VERSION}.zip"
-PLAZA_ARCHIVE_NAME = f"{SKILL_NAME}-plaza-{VERSION}.zip"
-MANIFEST_NAME = "bundle-manifest.json"
 RESOURCE_ROOT = "references/kd"
 INSTALL_FILES = {"install.bat", "install.ps1"}
-# Windows scripts and executables belong in the full installer, outside the plaza ZIP.
+# Desktop launchers from legacy releases are excluded from the unified archive.
 WINDOWS_EXECUTABLE_SUFFIXES = {".ps1", ".psm1", ".bat", ".cmd", ".exe", ".dll", ".com", ".msi"}
+STICKER_ROOT = f"{RESOURCE_ROOT}/skills/{STICKER_NAME}"
+OFFICE_VENDOR = f"{RESOURCE_ROOT}/skills/laplace-office-standardize/vendor"
 OFFICE_SCRIPT = f"{RESOURCE_ROOT}/skills/laplace-office-standardize/scripts/office.py"
 OFFICE_WORKER = f"{RESOURCE_ROOT}/skills/laplace-office-standardize/scripts/office_com.py"
-OFFICE_LIBRARY = f"{RESOURCE_ROOT}/skills/laplace-office-standardize/vendor/comtypes-1.5.0-py3-none-any.whl"
+OFFICE_LIBRARY = f"{OFFICE_VENDOR}/comtypes-1.5.0-py3-none-any.whl"
+WHEEL_SHA256 = "c648ed3b243b1eb3b7cb893a873d1b35104ca1c8922061f4b1efafeb255bacb5"
 LEGACY_OFFICE_WORKER = f"{RESOURCE_ROOT}/skills/laplace-office-standardize/scripts/office_worker.ps1"
 MIB = 1024 * 1024
 SKILL_NAMES = (
     "kd-context", "kd-data-analysis", "kd-document-writing",
     "kd-knowledge-maintenance", "kd-software-development",
-    "laplace-office-standardize", "laplace-learning",
+    "laplace-office-standardize", "laplace-learning", STICKER_NAME,
 )
 REQUIRED_FILES = {
     "SKILL.md", f"{RESOURCE_ROOT}/AGENTS.md", f"{RESOURCE_ROOT}/source/README.md",
     f"{RESOURCE_ROOT}/source/catalog.json", f"{RESOURCE_ROOT}/source/glossary.json",
     f"{RESOURCE_ROOT}/source/manifest.json", f"{RESOURCE_ROOT}/source/tools/kb.py",
-    *(f"{RESOURCE_ROOT}/skills/{name}/SKILL.md" for name in SKILL_NAMES),
+    *(f"{RESOURCE_ROOT}/skills/{name}/SKILL.md" for name in SKILL_NAMES if name != STICKER_NAME),
 }
-
-
-def sha256(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
-
-
-def safe_relative(value: str) -> str:
-    """Require portable file names before any extraction is considered."""
-    if (not isinstance(value, str) or not value or "\\" in value
-            or any(ord(char) < 32 for char in value)):
-        raise ValueError(f"Invalid relative path: {value!r}")
-    path = PurePosixPath(value)
-    if path.is_absolute() or path.as_posix() != value:
-        raise ValueError(f"Non-canonical relative path: {value!r}")
-    reserved = {"con", "prn", "aux", "nul", *(f"com{i}" for i in range(1, 10)),
-                *(f"lpt{i}" for i in range(1, 10))}
-    for part in path.parts:
-        if (part in {".", ".."} or part.endswith((".", " "))
-                or any(char in part for char in ':<>"|?*')
-                or part.split(".", 1)[0].casefold() in reserved):
-            raise ValueError(f"Unsafe relative path: {value!r}")
-    return value
-
-
-def is_link(path: Path) -> bool:
-    # Junctions on Windows are reparse points, but are not symlinks on Python 3.10.
-    attrs = getattr(path.lstat(), "st_file_attributes", 0)
-    return path.is_symlink() or bool(attrs & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400))
 
 
 def source_files(directory: Path):
@@ -90,28 +63,44 @@ def source_files(directory: Path):
             yield path
 
 
-def collect_payload(repo_root: Path, *, plaza=False) -> dict[str, bytes]:
-    repo_root = Path(repo_root).resolve()
-    integration = repo_root / "integrations" / "lapdex"
+def office_client_sources(wheel: Path) -> dict[str, bytes]:
+    """Ship the upstream Python COM client and its license as ordinary, inspectable files."""
+    if sha256(wheel.read_bytes()) != WHEEL_SHA256:
+        raise ValueError("Unexpected upstream comtypes wheel checksum")
+    extras = {"clear_cache", "git", "logutil", "malloc", "messageloop", "persist", "shelllink", "stream", "util", "viewobject"}
     payload = {}
-    for name in ("SKILL.md", "install.bat", "install.ps1", "AGENTS.md"):
-        if plaza and name in INSTALL_FILES:
-            continue
-        path = integration / "plaza" / name if plaza and name == "SKILL.md" else integration / name
-        if not path.is_file() or is_link(path):
-            raise ValueError(f"Required source file missing or linked: {path}")
-        relative = f"{RESOURCE_ROOT}/{name}" if name == "AGENTS.md" else name
-        payload[relative] = path.read_bytes()
-    directories = [repo_root / "source"]
-    directories.extend(repo_root / "skills" / name for name in SKILL_NAMES)
+    with zipfile.ZipFile(wheel) as archive:
+        for name in archive.namelist():
+            path = PurePosixPath(name)
+            if (path.suffix == ".py" and path.parts[0] == "comtypes"
+                    and path.parts[1] not in {"test", "server"} and path.stem not in extras):
+                payload[f"{OFFICE_VENDOR}/{name}"] = archive.read(name)
+        payload[f"{OFFICE_VENDOR}/LICENSE-comtypes.txt"] = archive.read("comtypes-1.5.0.dist-info/licenses/LICENSE.txt")
+    # Pre-create the standard namespace so a read-only doctor never writes a cache into the package.
+    payload[f"{OFFICE_VENDOR}/comtypes/gen/__init__.py"] = b""
+    return payload
+
+
+def collect_payload(repo_root: Path) -> dict[str, bytes]:
+    repo_root = Path(repo_root).resolve()
+    entry = repo_root / "integrations/lapdex"
+    payload = {"SKILL.md": (entry / "SKILL.md").read_bytes(),
+               "install.py": (repo_root / "scripts/install_lapdex.py").read_bytes(),
+               f"{RESOURCE_ROOT}/AGENTS.md": (entry / "AGENTS.md").read_bytes()}
+    directories = [repo_root / "source", *(repo_root / "skills" / n for n in SKILL_NAMES if n != STICKER_NAME)]
     for directory in directories:
         for path in source_files(directory):
             relative = safe_relative(f"{RESOURCE_ROOT}/" + path.relative_to(repo_root).as_posix())
-            if plaza and (path.suffix.casefold() in WINDOWS_EXECUTABLE_SUFFIXES or relative in {OFFICE_WORKER, OFFICE_LIBRARY}):
+            if (path.suffix.casefold() in WINDOWS_EXECUTABLE_SUFFIXES or relative == OFFICE_LIBRARY
+                    or path.parent.name == "agents" and path.name == "openai.yaml"
+                    or path.name == "test_office.py"):
                 continue
             payload[relative] = path.read_bytes()
+    payload.update(office_client_sources(repo_root / OFFICE_LIBRARY.removeprefix(RESOURCE_ROOT + "/")))
+    stickers = sticker_payload(repo_root / "skills" / STICKER_NAME)
+    payload.update({f"{STICKER_ROOT}/{name}": data for name, data in stickers.items()})
     validate_entry(payload["SKILL.md"], VERSION)
-    validate_payload(payload, plaza=plaza)
+    validate_payload(payload, plaza=True)
     return payload
 
 
@@ -136,9 +125,17 @@ def release_number(version: str) -> tuple[int, ...]:
 
 def validate_payload(payload: dict[str, bytes], *, plaza=False, version=VERSION) -> int:
     required = REQUIRED_FILES | {OFFICE_SCRIPT}
-    if not plaza:
+    if release_number(version) >= (0, 4, 0):
+        required |= {"install.py", OFFICE_WORKER, f"{OFFICE_VENDOR}/comtypes/__init__.py",
+                     f"{OFFICE_VENDOR}/LICENSE-comtypes.txt", f"{STICKER_ROOT}/SKILL.md", f"{STICKER_ROOT}/references/catalog.md"}
+        stickers = {n.removeprefix(STICKER_ROOT + "/"): v for n, v in payload.items() if n.startswith(STICKER_ROOT + "/")}
+        if "references/catalog.md" in stickers:
+            validate_stickers(stickers)
+    elif not plaza:
         native = {OFFICE_WORKER, OFFICE_LIBRARY} if release_number(version) >= (0, 3, 2) else {LEGACY_OFFICE_WORKER}
-        required = required | INSTALL_FILES | native
+        required |= INSTALL_FILES | native
+    elif OFFICE_WORKER in payload:
+        raise ValueError("Legacy plaza bundles only support read-only Office")
     missing = required - payload.keys()
     if missing:
         raise ValueError(f"Required payload files missing: {', '.join(sorted(missing))}")
@@ -202,28 +199,14 @@ def check_plaza_members(path: Path, archive: zipfile.ZipFile) -> None:
         mode = stat.S_IFMT(entry.external_attr >> 16)
         if name.suffix.casefold() in WINDOWS_EXECUTABLE_SUFFIXES:
             raise ValueError(f"Windows executable is not allowed in a plaza package: {name}")
-        if name.name.casefold() == "office_com.py" or name.suffix.casefold() == ".whl":
-            raise ValueError(f"Full-only Office component is not allowed in a plaza package: {name}")
         if (entry.file_size > 8 * MIB or any(part.startswith(".") for part in name.parts)
-                or name.suffix.lower() in {".7z", ".gz", ".rar", ".tar", ".tgz", ".zip"}
+                or name.suffix.lower() in {".7z", ".gz", ".rar", ".tar", ".tgz", ".zip", ".whl"}
                 or mode not in {0, stat.S_IFREG} or entry.flag_bits & 1):
             raise ValueError(f"Unsupported plaza entry or file size: {name}")
         key = name.as_posix().casefold()
         if key in seen:
             raise ValueError(f"Duplicate plaza entry: {name}")
         seen.add(key)
-
-
-def publish_build_files(stage: Path, archive: Path, *, force: bool) -> None:
-    checksum = archive.with_suffix(".zip.sha256")
-    checksum_stage = stage.with_name(checksum.name)
-    checksum_stage.write_text(f"{sha256(stage.read_bytes())}  {archive.name}\n", encoding="ascii")
-    if archive.is_symlink() or checksum.is_symlink():
-        raise ValueError("Refusing to replace a linked output file")
-    if not force and (archive.exists() or checksum.exists()):
-        raise FileExistsError(f"Output already exists: {archive}")
-    os.replace(stage, archive)
-    os.replace(checksum_stage, checksum)
 
 
 def read_archive(archive: Path) -> tuple[dict, dict[str, bytes]]:
@@ -260,62 +243,37 @@ def read_archive(archive: Path) -> tuple[dict, dict[str, bytes]]:
     if manifest_data is None:
         raise ValueError(f"Archive is missing {MANIFEST_NAME}")
     manifest = json.loads(manifest_data.decode("utf-8"))
-    if not isinstance(manifest, dict):
-        raise ValueError("Invalid bundle manifest")
-    version = manifest.get("version")
-    if (manifest.get("schema_version") != 1
-            or manifest.get("name") != SKILL_NAME
-            or not isinstance(version, str)
-            or not re.fullmatch(r"\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?", version)):
-        raise ValueError("Unrecognized bundle manifest identity or version")
-    expected_distribution = "plaza" if plaza else "full"
+    version = manifest_version(manifest)
+    if release_number(version) >= (0, 4, 0):
+        if not plaza:
+            raise ValueError("Unified releases require SKILL.md at the ZIP root")
+        expected_distribution = "unified"
+    else:
+        expected_distribution = "plaza" if plaza else "full"
     needs_distribution = release_number(version) >= (0, 3, 1) or "distribution" in manifest
     if needs_distribution and manifest.get("distribution") != expected_distribution:
         raise ValueError("Bundle distribution does not match its archive layout")
-    records = manifest.get("files")
-    if not isinstance(records, list):
-        raise ValueError("Bundle manifest files must be an array")
-    expected = set()
-    expected_case = set()
-    for record in records:
-        if not isinstance(record, dict):
-            raise ValueError("Invalid bundle manifest record")
-        relative = safe_relative(record.get("path"))
-        if relative == MANIFEST_NAME or relative.casefold() in expected_case:
-            raise ValueError(f"Duplicate or invalid manifest path: {relative}")
-        expected.add(relative)
-        expected_case.add(relative.casefold())
-        data = payload.get(relative)
-        size = record.get("bytes")
-        digest = record.get("sha256")
-        if (type(size) is not int or size < 0 or not isinstance(digest, str)
-                or not re.fullmatch(r"[0-9a-f]{64}", digest)):
-            raise ValueError(f"Invalid manifest checksum or size: {relative}")
-        if data is None or len(data) != size or sha256(data) != digest:
-            raise ValueError(f"Bundle payload checksum mismatch: {relative}")
-    if payload.keys() != expected:
-        raise ValueError("Bundle manifest does not enumerate every payload file")
+    verify_records(manifest, payload)
     validate_payload(payload, plaza=plaza, version=version)
     if plaza:
         validate_entry(payload["SKILL.md"], version)
     return manifest, payload
 
 
-def build_archive(output: Path, *, repo_root: Path = REPO_ROOT, force=False, plaza=False) -> Path:
+def build_archive(output: Path, *, repo_root: Path = REPO_ROOT, force=False) -> Path:
     repo_root = Path(repo_root).resolve()
     output = Path(output).expanduser().resolve()
     if any(output.is_relative_to(repo_root / name) for name in ("source", "skills")):
         raise ValueError("Build output must be outside the source and skills trees")
-    archive = output / (PLAZA_ARCHIVE_NAME if plaza else ARCHIVE_NAME)
-    checksum = output / (archive.name + ".sha256")
-    if not force and (archive.exists() or checksum.exists()):
+    archive = output / ARCHIVE_NAME
+    if not force and archive.exists():
         raise FileExistsError(f"Output already exists; use --force to rebuild: {archive}")
-    if archive.is_symlink() or checksum.is_symlink():
+    if archive.is_symlink():
         raise ValueError("Refusing to replace a linked output file")
-    payload = collect_payload(repo_root, plaza=plaza)
+    payload = collect_payload(repo_root)
     manifest = {
         "schema_version": 1, "name": SKILL_NAME, "version": VERSION,
-        "source_commit": source_commit(repo_root), "distribution": "plaza" if plaza else "full",
+        "source_commit": source_commit(repo_root), "distribution": "unified",
         "files": [{"path": name, "bytes": len(data), "sha256": sha256(data)}
                   for name, data in sorted(payload.items())],
     }
@@ -323,102 +281,24 @@ def build_archive(output: Path, *, repo_root: Path = REPO_ROOT, force=False, pla
     # All temporary files live below the explicitly selected output directory.
     with tempfile.TemporaryDirectory(prefix=".lapdex-build-", dir=output) as temporary:
         stage = Path(temporary) / archive.name
-        prefix = "" if plaza else f"{SKILL_NAME}/"
         with zipfile.ZipFile(stage, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as package:
             for name, data in sorted(payload.items()):
-                package.writestr(zip_info(prefix + name), data)
-            package.writestr(zip_info(prefix + MANIFEST_NAME),
+                package.writestr(zip_info(name), data)
+            package.writestr(zip_info(MANIFEST_NAME),
                              json.dumps(manifest, ensure_ascii=False, indent=2).encode("utf-8") + b"\n")
         read_archive(stage)
-        publish_build_files(stage, archive, force=force)
+        if force:
+            os.replace(stage, archive)
+        elif os.name == "nt":
+            stage.rename(archive)  # Windows rename refuses an existing destination.
+        else:
+            os.link(stage, archive)  # Atomically publish without overwriting a concurrent build.
     return archive
 
 
-def collect_unmanaged_files(target: Path) -> dict[str, bytes]:
-    """Collect user-added files in an existing installation that are not managed by its manifest."""
-    managed = {MANIFEST_NAME}
-    manifest_path = target / MANIFEST_NAME
-    if manifest_path.is_file() and not is_link(manifest_path):
-        try:
-            old_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-            for record in old_manifest.get("files", []):
-                if isinstance(record, dict) and isinstance(record.get("path"), str):
-                    managed.add(record["path"])
-        except (OSError, ValueError):
-            pass
-    preserved: dict[str, bytes] = {}
-    for current, dirs, files in os.walk(target, followlinks=False):
-        parent = Path(current)
-        dirs[:] = sorted(name for name in dirs if name != "__pycache__" and not is_link(parent / name))
-        for name in sorted(files):
-            path = parent / name
-            if path.suffix in {".pyc", ".pyo"} or is_link(path) or not path.is_file():
-                continue
-            rel = path.relative_to(target).as_posix()
-            if rel not in managed:
-                preserved[rel] = path.read_bytes()
-    return preserved
-
-
-def install_archive(archive: Path, skills_dir: Path, *, dry_run=False,
-                    upgrade=False, keep_backup=False) -> Path:
-    manifest, payload = read_archive(Path(archive))
-    skills_dir = Path(skills_dir).expanduser().resolve()
-    target = skills_dir / SKILL_NAME
-    exists = target.exists() or target.is_symlink()
-    if exists:
-        if not upgrade:
-            raise FileExistsError(f"Skill already exists; use --upgrade or choose a clean skills directory: {target}")
-        if is_link(target) or not target.is_dir():
-            raise ValueError(f"Refusing to upgrade non-directory or linked target: {target}")
-    if dry_run:
-        return target
-    preserved = collect_unmanaged_files(target) if exists else {}
-    skills_dir.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix=".lapdex-install-", dir=skills_dir) as temporary:
-        stage = Path(temporary) / SKILL_NAME
-        stage.mkdir()
-        all_files = {**preserved, **payload, MANIFEST_NAME: json.dumps(
-            manifest, ensure_ascii=False, indent=2).encode("utf-8") + b"\n"}
-        for relative, data in all_files.items():
-            destination = stage / relative
-            if not destination.resolve().is_relative_to(stage.resolve()):
-                raise ValueError(f"Install path escapes staging directory: {relative}")
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            destination.write_bytes(data)
-        if exists:
-            ts = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
-            backup = skills_dir / f".{SKILL_NAME}.bak-{ts}"
-            suffix = 1
-            while backup.exists():
-                backup = skills_dir / f".{SKILL_NAME}.bak-{ts}-{suffix}"
-                suffix += 1
-            target.rename(backup)
-            try:
-                stage.rename(target)
-            except Exception:
-                if backup.exists() and not target.exists():
-                    backup.rename(target)
-                raise
-            if not keep_backup:
-                shutil.rmtree(backup, ignore_errors=True)
-        else:
-            if target.exists() or target.is_symlink():
-                raise FileExistsError(f"Skill appeared during install: {target}")
-            # Same-parent staging avoids cross-volume moves and partial installations.
-            stage.rename(target)
-    return target
-
-
-def default_skills_dir() -> Path:
-    override = os.environ.get("LAPDEX_HOME", "").strip()
-    if override:
-        return Path(os.path.expandvars(override)).expanduser() / "skills"
-    suffix = os.environ.get("LAPDEX_DATA_DIR_SUFFIX", "")
-    if sys.platform == "win32":
-        base = os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local"
-        return Path(base) / ("lapdex" + suffix) / "skills"
-    return Path.home() / (".lapdex" + suffix) / "skills"
+def install_archive(archive: Path, skills_dir: Path, *, dry_run=False, upgrade=False, keep_backup=False) -> Path:
+    manifest, payload = read_archive(archive)
+    return install_payload(manifest, payload, skills_dir, dry_run=dry_run, upgrade=upgrade, keep_backup=keep_backup)
 
 
 def main(argv=None) -> int:
@@ -428,8 +308,8 @@ def main(argv=None) -> int:
     action.add_argument("--install", type=Path, metavar="ZIP", help="install a verified bundle")
     parser.add_argument("--output", type=Path, help="build output directory (default: repo/dist)")
     parser.add_argument("--plaza", action="store_true",
-                        help="build the Skill Center ZIP with SKILL.md at the archive root")
-    parser.add_argument("--force", action="store_true", help="replace this version's two build outputs")
+                        help="compatibility alias for the standard unified package")
+    parser.add_argument("--force", action="store_true", help="replace this version's ZIP")
     parser.add_argument("--skills-dir", type=Path,
                         help="explicit skills directory (default: LAPDEX_HOME or Lapdex platform default)")
     parser.add_argument("--dry-run", action="store_true", help="validate installation without writing")
@@ -459,10 +339,10 @@ def main(argv=None) -> int:
                 "Upgraded" if existed else "Installed")
             print(f"{verb}: {target}")
         else:
-            archive = build_archive(args.output or REPO_ROOT / "dist", force=args.force, plaza=args.plaza)
+            archive = build_archive(args.output or REPO_ROOT / "dist", force=args.force)
             print(f"Built: {archive}")
-            print(f"SHA-256: {archive.with_name(archive.name + '.sha256')}")
-    except (OSError, ValueError, KeyError, TypeError) as error:
+            print(f"SHA-256: {sha256(archive.read_bytes())}")
+    except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1
     return 0

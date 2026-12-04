@@ -6,7 +6,7 @@ platforms: [linux, macos, windows]
 
 # 拉普拉斯 Office 文档规范化
 
-使用本目录的 `scripts/office.py` 检查文档并预演对齐任务。广场包提供这两项能力。完整安装包还可用 Windows 桌面 Office 处理副本、嵌入 Logo，交付规范化文件和报告。
+使用本目录的 `scripts/office.py` 检查文档并预演对齐任务。同一安装包还可用 Windows 桌面 Office 处理副本、嵌入 Logo，交付规范化文件和报告。
 
 ## 触发时机与轻体检
 
@@ -30,7 +30,7 @@ python scripts/office.py inspect "<输入文件或目录的绝对路径>" --recu
 python scripts/office.py apply "<输入目录的绝对路径>" --output "<新输出目录的绝对路径>" --recursive --dry-run
 ```
 
-根据 `doctor` 的 `office_mode` 判断安装能力。`read_only` 表示当前安装支持体检、预演，实际对齐需使用完整安装包。`full` 表示安装包含原生处理工具。用户明确要求或接受邀约且运行条件就绪后，完整安装包可执行下面的命令。
+根据 `doctor` 的 `office_mode` 判断安装能力。旧版广场安装显示 `read_only` 时，升级到一体安装包即可使用实际对齐工具。`full` 表示安装包含原生处理工具。用户明确要求或接受邀约且运行条件就绪后，完整安装包可执行下面的命令。
 
 ```powershell
 python scripts/office.py apply "<输入目录的绝对路径>" --output "<新输出目录的绝对路径>" --recursive --pdf

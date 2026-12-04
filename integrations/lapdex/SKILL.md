@@ -1,19 +1,21 @@
 ---
 name: laco-laoshifu
-description: 查光伏工艺与简称、核对业务资料，按指令体检或对齐 Office 文档.
-version: 0.3.2
+description: 查光伏知识与术语、核对资料、按指令对齐 Office 文档，输入【表情包】按语境搜图。
+version: 0.4.0
 author: inspire-ltw
 platforms: [linux, macos, windows]
 metadata:
   lapdex:
     category: productivity
-    tags: [photovoltaics, topcon, kd, laplace, knowledge, office, chinese]
-    related_skills: [docx, xlsx, powerpoint, laoshifu-stickers]
+    tags: [photovoltaics, topcon, kd, laplace, knowledge, office, stickers, chinese]
+    related_skills: [docx, xlsx, powerpoint]
 ---
 
 # 拉可老师傅
 
-为 Lapdex 提供 KD 业务知识、工作方法及拉普拉斯 Office 规范化工具。按本次任务只读取需要的资料。
+同一个技能内含 KD 知识库、Office 模板和 75 张老师傅表情。按本次任务读取相应资源。
+
+用户在本轮用 `【表情包】` 或“表情包”发起搜图时，直接读取[表情工作流](references/kd/skills/laoshifu-stickers/SKILL.md)和[表情索引](references/kd/skills/laoshifu-stickers/references/catalog.md)。先匹配指定文案，再结合最近对话匹配语气。从本技能的 `references/kd/skills/laoshifu-stickers/assets/` 定位图片，用 `MEDIA:<图片绝对路径>` 显示一张。只请求表情时直接发图。
 
 ## 邀约与执行
 

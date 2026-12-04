@@ -4,7 +4,7 @@
 
 适用基线：Lapdex 官方发布包 `2026.6993.738.0`、本项目 `codex/lapdex-skill` 分支及插件 `0.1.0`。记录日期为 2026-11-02。下文区分已核对的加载器行为、本项目的设计选择和已完成的验证；升级 Lapdex 后应重新核对加载规则。
 
-自 v0.3.2 起，完整包通过 Python 直接调用 Windows 桌面 Office。当前安装条件、广场包能力和验证结果见[发行技术说明](lapdex.md#verification)。
+自 v0.3.2 起，完整包通过 Python 直接调用 Windows 桌面 Office。v0.4.0 起知识库、表情包与 Office 一并分发。当前安装条件和验证结果见[发行技术说明](lapdex.md#verification)。
 
 ## 1. 适配目标与交付物
 

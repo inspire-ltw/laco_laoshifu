@@ -12,8 +12,9 @@
 | Word/Excel/PPT 模板对齐、轻体检、公司 Logo 与模板库 | [laplace-office-standardize](skills/laplace-office-standardize/SKILL.md) |
 | 采集、清洗、指标计算、设备/工艺相关程序开发与审查 | [kd-software-development](skills/kd-software-development/SKILL.md) |
 | 用户明确要求导入新资料、纠错、补充口径或更新知识库，或确认入库邀约 | [kd-knowledge-maintenance](skills/kd-knowledge-maintenance/SKILL.md) |
+| 用 `【表情包】` 或“表情包”发起搜图 | [老师傅表情包](skills/laoshifu-stickers/SKILL.md) |
 
-以上路径相对于本文件。Lapdex 可直接读取表中的工作流。广场发行包的 Office 能力为只读体检和对齐预演，实际套用模板、加 Logo 和导出 PDF 由完整安装包提供。
+以上路径相对于本文件。Lapdex 通过一个入口读取表中的工作流。随包 Office 工具支持只读体检和预演，在装有对应桌面应用的 Windows 上也能套用模板、加 Logo 和导出 PDF。
 
 ## 工作约定
 
