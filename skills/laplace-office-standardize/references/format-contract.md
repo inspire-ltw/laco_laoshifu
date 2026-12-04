@@ -1,6 +1,6 @@
 # 模板与保真约定
 
-本工具使用 Microsoft Office 原生接口处理文件副本，保留复杂对象的原生结构。需要 Windows 桌面 Office；不访问数据库、云盘或外部文档服务。
+完整安装包通过 Python 和随包的 comtypes 直接调用 Windows 桌面 Office 的 COM 接口。Word、Excel 和 PowerPoint 各自读取、保存文档副本并导出 PDF。只读体检与预演使用 Python 标准库。
 
 ## 资源与状态
 

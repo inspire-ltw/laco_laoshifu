@@ -19,7 +19,7 @@ import zipfile
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SKILL_NAME = "laco-laoshifu"
-VERSION = "0.3.1"
+VERSION = "0.3.2"
 ARCHIVE_NAME = f"{SKILL_NAME}-lapdex-{VERSION}.zip"
 PLAZA_ARCHIVE_NAME = f"{SKILL_NAME}-plaza-{VERSION}.zip"
 MANIFEST_NAME = "bundle-manifest.json"
@@ -28,7 +28,9 @@ INSTALL_FILES = {"install.bat", "install.ps1"}
 # Windows scripts and executables belong in the full installer, outside the plaza ZIP.
 WINDOWS_EXECUTABLE_SUFFIXES = {".ps1", ".psm1", ".bat", ".cmd", ".exe", ".dll", ".com", ".msi"}
 OFFICE_SCRIPT = f"{RESOURCE_ROOT}/skills/laplace-office-standardize/scripts/office.py"
-OFFICE_WORKER = f"{RESOURCE_ROOT}/skills/laplace-office-standardize/scripts/office_worker.ps1"
+OFFICE_WORKER = f"{RESOURCE_ROOT}/skills/laplace-office-standardize/scripts/office_com.py"
+OFFICE_LIBRARY = f"{RESOURCE_ROOT}/skills/laplace-office-standardize/vendor/comtypes-1.5.0-py3-none-any.whl"
+LEGACY_OFFICE_WORKER = f"{RESOURCE_ROOT}/skills/laplace-office-standardize/scripts/office_worker.ps1"
 MIB = 1024 * 1024
 SKILL_NAMES = (
     "kd-context", "kd-data-analysis", "kd-document-writing",
@@ -104,9 +106,9 @@ def collect_payload(repo_root: Path, *, plaza=False) -> dict[str, bytes]:
     directories.extend(repo_root / "skills" / name for name in SKILL_NAMES)
     for directory in directories:
         for path in source_files(directory):
-            if plaza and path.suffix.casefold() in WINDOWS_EXECUTABLE_SUFFIXES:
-                continue
             relative = safe_relative(f"{RESOURCE_ROOT}/" + path.relative_to(repo_root).as_posix())
+            if plaza and (path.suffix.casefold() in WINDOWS_EXECUTABLE_SUFFIXES or relative in {OFFICE_WORKER, OFFICE_LIBRARY}):
+                continue
             payload[relative] = path.read_bytes()
     validate_entry(payload["SKILL.md"], VERSION)
     validate_payload(payload, plaza=plaza)
@@ -127,10 +129,16 @@ def validate_entry(data: bytes, version: str, *, slug=SKILL_NAME) -> None:
         raise ValueError("Use a one-sentence skill description of up to 60 characters")
 
 
-def validate_payload(payload: dict[str, bytes], *, plaza=False) -> int:
+def release_number(version: str) -> tuple[int, ...]:
+    core = re.split(r"[-+]", version, maxsplit=1)[0]
+    return tuple(map(int, core.split(".")))
+
+
+def validate_payload(payload: dict[str, bytes], *, plaza=False, version=VERSION) -> int:
     required = REQUIRED_FILES | {OFFICE_SCRIPT}
     if not plaza:
-        required = required | INSTALL_FILES | {OFFICE_WORKER}
+        native = {OFFICE_WORKER, OFFICE_LIBRARY} if release_number(version) >= (0, 3, 2) else {LEGACY_OFFICE_WORKER}
+        required = required | INSTALL_FILES | native
     missing = required - payload.keys()
     if missing:
         raise ValueError(f"Required payload files missing: {', '.join(sorted(missing))}")
@@ -194,6 +202,8 @@ def check_plaza_members(path: Path, archive: zipfile.ZipFile) -> None:
         mode = stat.S_IFMT(entry.external_attr >> 16)
         if name.suffix.casefold() in WINDOWS_EXECUTABLE_SUFFIXES:
             raise ValueError(f"Windows executable is not allowed in a plaza package: {name}")
+        if name.name.casefold() == "office_com.py" or name.suffix.casefold() == ".whl":
+            raise ValueError(f"Full-only Office component is not allowed in a plaza package: {name}")
         if (entry.file_size > 8 * MIB or any(part.startswith(".") for part in name.parts)
                 or name.suffix.lower() in {".7z", ".gz", ".rar", ".tar", ".tgz", ".zip"}
                 or mode not in {0, stat.S_IFREG} or entry.flag_bits & 1):
@@ -259,7 +269,8 @@ def read_archive(archive: Path) -> tuple[dict, dict[str, bytes]]:
             or not re.fullmatch(r"\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?", version)):
         raise ValueError("Unrecognized bundle manifest identity or version")
     expected_distribution = "plaza" if plaza else "full"
-    if (version == VERSION or "distribution" in manifest) and manifest.get("distribution") != expected_distribution:
+    needs_distribution = release_number(version) >= (0, 3, 1) or "distribution" in manifest
+    if needs_distribution and manifest.get("distribution") != expected_distribution:
         raise ValueError("Bundle distribution does not match its archive layout")
     records = manifest.get("files")
     if not isinstance(records, list):
@@ -284,7 +295,7 @@ def read_archive(archive: Path) -> tuple[dict, dict[str, bytes]]:
             raise ValueError(f"Bundle payload checksum mismatch: {relative}")
     if payload.keys() != expected:
         raise ValueError("Bundle manifest does not enumerate every payload file")
-    validate_payload(payload, plaza=plaza)
+    validate_payload(payload, plaza=plaza, version=version)
     if plaza:
         validate_entry(payload["SKILL.md"], version)
     return manifest, payload

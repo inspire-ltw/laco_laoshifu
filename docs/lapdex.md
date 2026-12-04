@@ -2,7 +2,7 @@
 
 日常安装、启用、文件任务与排障请看 [Lapdex 用户手册](usage.md)。本页面向需要使用源码安装器、重新打包或核对适配依据的维护者。
 
-v0.3.1 将“拉可老师傅”的六类业务工作流、私有记忆工作流、本地知识库、Office 工具和模板打包为一个独立的 `laco-laoshifu` 技能目录。知识沉淀与模板对齐保留主动邀约，收到用户明确的指令或同意后执行。
+v0.3.2 将“拉可老师傅”的六类业务工作流、私有记忆工作流、本地知识库、Office 工具和模板打包为一个独立的 `laco-laoshifu` 技能目录。知识沉淀与模板对齐保留主动邀约，收到用户明确的指令或同意后执行。
 
 适配原理、目录映射、加载器依据及维护流程见 [拉可老师傅适配 Lapdex 的设计与实施](lapdex-adaptation.md)。
 
@@ -15,15 +15,15 @@ v0.3.1 将“拉可老师傅”的六类业务工作流、私有记忆工作流�
 | 广场包要求 | 本项目实现 |
 |---|---|
 | ZIP 根目录直接包含 `SKILL.md` | 主技能和表情包各有一个根入口，主技能的内部工作流放在 `references/kd/` |
-| YAML 顶层包含 `name`、`description`、`version`，`name` 等于广场标识 | 主技能为 `laco-laoshifu` v0.3.1，表情包为 `laoshifu-stickers` v0.1.0 |
+| YAML 顶层包含 `name`、`description`、`version`，`name` 等于广场标识 | 主技能为 `laco-laoshifu` v0.3.2，表情包为 `laoshifu-stickers` v0.1.0 |
 | ZIP 最多 10 MiB，解压内容最多 30 MiB，最多 200 个文件 | 构建时检查三个上限，校验文件清单，排除隐藏文件、缓存与私有记忆数据 |
-| 广场曾拒收 v0.3.0 归档中的 PowerShell 脚本 | v0.3.1 广场构建排除 Windows 脚本和可执行文件。本地校验也检查最终 ZIP 的全部路径与扩展名 |
+| 广场曾拒收 v0.3.0 归档中的 PowerShell 脚本 | 广场构建排除 Windows 脚本、可执行文件及完整包专用的 Office COM 工具和运行库。校验器逐项检查最终 ZIP |
 
 | 本地包 | 用途 |
 |---|---|
-| [主技能广场包](../dist/laco-laoshifu-plaza-0.3.1.zip) | 知识库、业务工作流、Office 只读体检和模板预演 |
+| [主技能广场包](../dist/laco-laoshifu-plaza-0.3.2.zip) | 知识库、业务工作流、Office 只读体检和模板预演 |
 | [表情包广场包](../dist/laoshifu-stickers-plaza-0.1.0.zip) | 39 种文案、75 张图，74 张静态图使用原尺寸 WebP，1 张动图沿用原 GIF |
-| [完整安装包](../dist/laco-laoshifu-lapdex-0.3.1.zip) | 含 Windows 一键安装入口及 Office 原生处理脚本，可实际套用模板、加 Logo、另存副本和导出 PDF |
+| [完整安装包](../dist/laco-laoshifu-lapdex-0.3.2.zip) | 含 Windows 一键安装入口和 Python COM 运行库，可通过桌面版 Office 套用模板、加 Logo、另存副本和导出 PDF |
 
 每个 ZIP 都附同名 `.sha256` 文件。宿主的 `lapdex skills plaza parse` 会向广场发送完整包做服务端扫描。本版验证使用本地打包器与隔离安装目录。
 
@@ -47,9 +47,9 @@ laco-laoshifu/
 也可以在仓库根目录用 Python 3.10+ 安装：
 
 ```powershell
-python scripts/package_lapdex.py --check dist/laco-laoshifu-lapdex-0.3.1.zip
-python scripts/package_lapdex.py --install dist/laco-laoshifu-lapdex-0.3.1.zip --dry-run
-python scripts/package_lapdex.py --install dist/laco-laoshifu-lapdex-0.3.1.zip
+python scripts/package_lapdex.py --check dist/laco-laoshifu-lapdex-0.3.2.zip
+python scripts/package_lapdex.py --install dist/laco-laoshifu-lapdex-0.3.2.zip --dry-run
+python scripts/package_lapdex.py --install dist/laco-laoshifu-lapdex-0.3.2.zip
 ```
 
 自定义技能目录时添加 `--skills-dir "目标技能目录"`。安装器会校验归档和路径，默认只接受新目录。需要升级时先备份并核对已修改的知识，再用 `--upgrade --keep-backup` 安装。升级会替换受包清单管理的文件，保留清单外的用户文件。
@@ -72,7 +72,7 @@ python scripts/package_lapdex.py --install dist/laco-laoshifu-lapdex-0.3.1.zip
 | 直接读取知识和工作流 | Lapdex 能读取本地技能资源 |
 | `kb.py` 检索、简称查询、完整性校验 | Python 3.10+，仅标准库；不调用模型 API 或外部数据库 |
 | Office 轻体检 `inspect` 和任务预演 `apply --dry-run` | Windows、macOS、Linux，Python 3.10+ 标准库 |
-| Office 原生规范化 | 完整安装包、Windows、Python 3.10+、获准运行随包脚本的 PowerShell 和相应 Microsoft Office 桌面应用 |
+| Office 原生规范化 | 完整安装包、Windows、Python 3.10+ 和相应的 Microsoft Office 桌面应用 |
 | Excel/Word/PPT 专业内容核对 | 按对应工作流使用本地知识和用户材料；复杂版式需要视觉复核 |
 
 不依赖 Codex 插件、Codex 缓存中的 Python 或 `.agents/skills` 联接。原始资料清单使用文件名和哈希记录出处，脚本从自身安装位置定位本包资源。知识维护写在本地安装副本中，不会自动同步或推送回本仓库。
@@ -83,8 +83,8 @@ python scripts/package_lapdex.py --install dist/laco-laoshifu-lapdex-0.3.1.zip
 python scripts/package_lapdex.py
 python scripts/package_lapdex.py --plaza
 python scripts/package_stickers.py
-python scripts/package_lapdex.py --check dist/laco-laoshifu-lapdex-0.3.1.zip
-python scripts/package_lapdex.py --check dist/laco-laoshifu-plaza-0.3.1.zip
+python scripts/package_lapdex.py --check dist/laco-laoshifu-lapdex-0.3.2.zip
+python scripts/package_lapdex.py --check dist/laco-laoshifu-plaza-0.3.2.zip
 python scripts/package_stickers.py --check dist/laoshifu-stickers-plaza-0.1.0.zip
 python -B -m unittest discover -s tests -v
 python -B -m unittest discover -s source/tests -v
@@ -95,17 +95,21 @@ python -B -m unittest discover -s skills/laplace-office-standardize/scripts -p t
 
 完整安装包使用 `integrations/lapdex/SKILL.md`，广场包使用 `integrations/lapdex/plaza/SKILL.md`。两者将知识库与工作流放在 `references/kd/`，私有记忆数据保存在系统用户目录。`bundle-manifest.json` 记录发行类型 `full` 或 `plaza`，并逐文件记录大小和 SHA-256。广场包保留 Python 的知识检索、记忆和只读 Office 入口。
 
+完整包内置上游发布的 `comtypes-1.5.0-py3-none-any.whl`，使用前核验 SHA-256 `c648ed3b243b1eb3b7cb893a873d1b35104ca1c8922061f4b1efafeb255bacb5`。原始 MIT 许可证位于 wheel 内的 `comtypes-1.5.0.dist-info/licenses/LICENSE.txt`。Office 处理全程使用本机 Python 和桌面 Office，用户可离线运行。[comtypes 1.5.0 发布记录与文件哈希](https://pypi.org/project/comtypes/1.5.0/#files)
+
 Windows 桌面版随包提供 `lapdex_cli/skills_plaza.py` 和 `tools/skill_manager_tool.py`，分别用于广场包读取与技能入口校验。[官方 AppInstaller](https://llm.laplace-tech.com:8087/lapdex-releases/releases/win32/stable/stable.appinstaller)
 
 <a id="verification"></a>
 
 ## 验证范围
 
-v0.3.0 的本地验包漏检了 `create_smoke_inputs.ps1`、`office_worker.ps1` 和 `connect-skills.ps1`，用户反馈广场服务端拒收了该 ZIP。v0.3.1 主技能广场包共 81 个文件，ZIP 和清单均不含这三个脚本。Windows 版 Lapdex `2026.7976.3444.0` 的本地打包器及入口校验可以读取新版。表情包继续使用已验证的 v0.1.0。
+v0.3.0 的本地验包漏检了 `create_smoke_inputs.ps1`、`office_worker.ps1` 和 `connect-skills.ps1`，用户反馈广场服务端拒收了该 ZIP。v0.3.1 修复了这一打包问题。v0.3.2 的主技能广场包共 81 个文件，ZIP 与清单中均无 Windows 脚本、Office COM 处理程序或其运行库。Windows 版 Lapdex `2026.7976.3444.0` 的本地打包器及入口校验可以读取新版。表情包继续使用已验证的 v0.1.0。
 
 Office 验证使用随仓库提供的 Word、Excel 和 PowerPoint 原件。广场包的 `doctor` 报告 `office_mode: read_only`，`inspect` 逐文件发现 Logo 问题，`apply --dry-run` 列出三份处理计划。真实写入命令在创建输出目录前返回能力说明。
 
-完整安装包的 `doctor` 报告 `office_mode: full`。在 Windows 桌面 Office 和 PowerShell 7 上，三个样例均生成了副本和单页 PDF，原件哈希一致，副本再次体检通过。模板为 0.1 草案。执行策略见 `powershell_execution_policy`。Python 和 PowerShell 读取到的原生处理脚本大小、SHA-256 及比较结果见 `worker_file_view`。策略为 `Restricted` 或两端读取结果不一致时，工具会在调用 Office 前报告原因。
+v0.3.1 完整包通过 PowerShell 启动 Office，用户反馈执行策略为 `Restricted`、两端读取脚本字节不一致时无法实际套用模板。v0.3.2 改为 Python 直接调用 Office COM。`doctor` 显示 `office_mode` 为 `full`、`office_backend` 为 `python_com`、`com_runtime.available` 为 `true`。
+
+从 v0.3.1 完整包升级后，在命令搜索路径中移除 PowerShell，并使用未安装 COM 扩展的 Python 运行 `apply --pdf`。Word、Excel 和 PowerPoint 按内置 0.1 草案模板生成了三份带 Logo 的副本和三份 PDF，原件 SHA-256 保持一致，副本通过只读体检。另在新目录生成了 DOTX、XLTX、POTX 和各自的 PDF，再用新模板对齐同一批样例并重复套用。
 
 本地回归覆盖打包与安装、知识库、Office 工具。广场服务端扫描、审核结果和在线会话选技需单独验证。
 

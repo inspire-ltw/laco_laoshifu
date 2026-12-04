@@ -1,7 +1,7 @@
 ---
 name: laco-laoshifu
 description: 查光伏工艺与简称、核对业务资料，按指令体检或对齐 Office 文档.
-version: 0.3.1
+version: 0.3.2
 author: inspire-ltw
 platforms: [linux, macos, windows]
 metadata:
@@ -62,7 +62,7 @@ python "references/kd/source/tools/kb.py" verify
 从用户的工作目录解析输入、输出的绝对路径，再从本技能安装目录通过 `terminal` 调用 `references/kd/skills/laplace-office-standardize/scripts/office.py`。
 
 - 用户选择**轻体检**时，运行 `python "references/kd/skills/laplace-office-standardize/scripts/office.py" inspect "<输入路径>"`，读取 JSON 中逐文件的检查结果和待复核项。Windows、macOS、Linux 上均可只读检查，使用 Python 3.10+ 标准库。
-- 用户明确要求**对齐模板**或接受该邀约后，运行 `doctor`，核实 Windows、PowerShell 及本次文件所需的 Office 应用。用 `apply "<输入路径>" --output "<新的输出目录>" --dry-run` 核对输入输出清单，再去掉 `--dry-run` 处理副本。
+- 用户明确要求**对齐模板**或接受该邀约后，运行 `doctor`，核实 `office_backend` 为 `python_com`、`com_runtime.available` 为 `true`，且 `office` 中本次需要的桌面应用为 `true`。用 `apply "<输入路径>" --output "<新的输出目录>" --dry-run` 核对输入输出清单，再去掉 `--dry-run` 处理副本。
 - 交付前核对输出目录中的 `standardization-report.json`、输入哈希和逐文件状态。标明模板是否为草案，并用导出的 PDF 或实际版式复核分页、溢出和 Logo 遮挡。
 
 ## 判断与维护边界

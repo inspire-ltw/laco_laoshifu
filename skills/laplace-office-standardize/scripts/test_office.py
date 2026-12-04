@@ -45,41 +45,46 @@ class OfficeTests(unittest.TestCase):
         self.assertEqual((width, height), (75, 67))
         self.assertEqual(office.digest(cfg['logo']), 'a7d14cbb03c0837fcb297c0eed9c1d1d012acda659464744ab62bc33e17e86c0')
 
-    def test_doctor_exposes_effective_policy_of_the_selected_shell(self):
-        self.assertIsNone(office.powershell_execution_policy(None))
-        report = office.subprocess.CompletedProcess([], 0, stdout='Restricted\n')
-        with patch.object(office.subprocess, 'run', return_value=report) as run:
-            self.assertEqual(office.powershell_execution_policy('selected-shell'), 'Restricted')
-        self.assertEqual(run.call_args.args[0][0], 'selected-shell')
-        self.assertTrue(run.call_args.args[0][-1].endswith(r'Microsoft.PowerShell.Security\Get-ExecutionPolicy'))
+    def test_probe_uses_the_same_isolated_python_interpreter(self):
+        completed = office.subprocess.CompletedProcess([], 0, stdout='{"available":true}')
+        with patch.object(office, 'NATIVE_WORKER', self.profile), patch.object(office.subprocess, 'run', return_value=completed) as run:
+            self.assertTrue(office.probe_com()['available'])
+        self.assertEqual(run.call_args.args[0], [office.sys.executable, '-I', '-B', '-X', 'utf8', str(self.profile), '--probe'])
 
-    @full_install
-    def test_worker_view_compares_both_length_and_digest(self):
-        size = office.NATIVE_WORKER.stat().st_size
-        digest = office.digest(office.NATIVE_WORKER)
-        for visible, expected in [(f'{size} {digest.upper()}', 'match'),
-                                  (f'{size} ' + '0' * 64, 'mismatch'),
-                                  (f'{size + 1} {digest}', 'mismatch'), ('', 'unavailable')]:
-            result = office.subprocess.CompletedProcess([], 0, stdout=visible)
-            with patch.object(office.subprocess, 'run', return_value=result):
-                self.assertEqual(office.worker_file_view('selected-shell')['status'], expected)
-
-    def test_native_preflight_reports_both_blockers_before_creating_output(self):
-        info = {'office_mode': 'full', 'powershell': 'selected-shell', 'powershell_execution_policy': 'Restricted',
-                'worker_file_view': {'status': 'mismatch'}}
+    def test_missing_com_component_is_reported_before_creating_output(self):
+        info = {'office_mode': 'full', 'com_runtime': {'available': False, 'error': 'Missing COM library'}}
         with patch.object(office, 'doctor', return_value=info), patch.object(office.sys, 'platform', 'win32'):
-            with self.assertRaisesRegex(ValueError, 'Restricted.*worker_file_view'):
+            with self.assertRaisesRegex(ValueError, 'Missing COM library'):
                 office.check_native_host(self.profile)
         self.assertFalse(self.output.exists())
 
-    def test_read_only_diagnosis_does_not_access_powershell(self):
-        with patch.object(office, 'NATIVE_WORKER', self.root / 'absent.ps1'), \
-             patch.object(office.sys, 'platform', 'win32'), \
-             patch.object(office, 'powershell', side_effect=AssertionError('PowerShell queried')):
+    def test_com_preflight_is_independent_of_powershell(self):
+        info = {'office_mode': 'full', 'com_runtime': {'available': True},
+                'powershell': None, 'powershell_execution_policy': 'Restricted', 'worker_file_view': {'status': 'mismatch'}}
+        with patch.object(office, 'doctor', return_value=info), patch.object(office.sys, 'platform', 'win32'):
+            office.check_native_host(self.profile)
+
+    def test_read_only_diagnosis_does_not_probe_a_native_runtime(self):
+        with patch.object(office, 'office_mode', return_value='read_only'), patch.object(office.sys, 'platform', 'win32'), \
+             patch.object(office, 'probe_com', side_effect=AssertionError('Native runtime queried')):
             info = office.doctor(self.profile)
             self.assertEqual(info['office_mode'], 'read_only')
-            self.assertIsNone(info['worker_file_view'])
-            self.assertIsNone(info['powershell'])
+            self.assertIsNone(info['office_backend'])
+            self.assertIsNone(info['com_runtime'])
+
+    def test_concurrent_pdf_blocks_entire_pair_without_overwriting(self):
+        office_source = self.inputs / 'note.docx'
+        preview_source = self.inputs / 'note.pdf'
+        office_source.write_bytes(b'document')
+        preview_source.write_bytes(b'preview')
+        self.output.mkdir()
+        existing = self.output / 'review.pdf'
+        existing.write_bytes(b'other job')
+        target = self.output / 'note.docx'
+        with self.assertRaises(FileExistsError):
+            office.deliver_copies([(office_source, target), (preview_source, existing)])
+        self.assertFalse(target.exists())
+        self.assertEqual(existing.read_bytes(), b'other job')
 
     def test_directory_structure_and_output_exclusion(self):
         nested = self.inputs / 'nested'

@@ -1,7 +1,7 @@
 ---
 name: laco-laoshifu
 description: 查光伏工艺与简称、核对业务资料，对 Word、Excel、PPT 做只读体检和模板预演.
-version: 0.3.1
+version: 0.3.2
 author: inspire-ltw
 platforms: [linux, macos, windows]
 metadata:
@@ -37,4 +37,4 @@ python "references/kd/skills/laplace-office-standardize/scripts/office.py" inspe
 python "references/kd/skills/laplace-office-standardize/scripts/office.py" apply "<输入文件或目录>" --output "<拟用的新目录>" --dry-run
 ```
 
-`doctor` 在本包报告 `office_mode: read_only`。`inspect` 逐文件返回版式发现。预演只列出拟处理的文件、目标路径及跳过原因。用户明确要求生成规范化副本、添加 Logo 或导出 PDF 时，说明这些操作需要在获准运行脚本的 Windows 桌面 Office 环境使用完整安装包。
+`doctor` 在本包报告 `office_mode: read_only`。`inspect` 逐文件返回版式发现。预演只列出拟处理的文件、目标路径及跳过原因。用户明确要求生成规范化副本、添加 Logo 或导出 PDF 时，说明这些操作需要在装有相应 Microsoft Office 桌面应用的 Windows 电脑上使用完整安装包。

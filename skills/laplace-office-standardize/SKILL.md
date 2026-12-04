@@ -22,7 +22,7 @@ platforms: [linux, macos, windows]
 
 ## 执行
 
-用 Lapdex 的 `terminal`，以本文件所在的实际技能目录为工作目录。先从用户的工作目录解析输入和输出的绝对路径。Python 3.10+ 标准库支持依赖检查、只读体检和预演。实际套用模板、加 Logo 和导出 PDF 需要 Windows、PowerShell 及对应文件类型的 Microsoft Office 桌面应用。
+用 Lapdex 的 `terminal`，以本文件所在的实际技能目录为工作目录。先从用户的工作目录解析输入和输出的绝对路径。Python 3.10+ 标准库支持依赖检查、只读体检和预演。完整安装包自带 Python COM 运行库。实际套用模板、加 Logo 和导出 PDF 时，Python 直接调用对应文件类型的 Windows 桌面版 Microsoft Office。
 
 ```powershell
 python scripts/office.py doctor
@@ -38,7 +38,7 @@ python scripts/office.py apply "<输入目录的绝对路径>" --output "<新输
 
 其他配置在子命令前加 `--profile "配置路径"`。完整安装包中，对齐已获明确同意且所用模板缺失，或用户要求生成模板时，可运行 `templates`。复杂表格、PPT 画布及对象边界见 [格式与保真约定](references/format-contract.md)。
 
-Windows 完整安装包的 `doctor` 会分别报告 PowerShell 的执行策略和两端读取 `office_worker.ps1` 的字节数与 SHA-256。策略为 `Restricted` 或 `worker_file_view.status` 为 `mismatch` 时，说明具体原因，继续可完成的只读体检和任务预演。
+Windows 完整安装包的 `doctor` 应显示 `office_backend` 为 `python_com`、`com_runtime.available` 为 `true`，并在 `office` 中列出已注册的桌面应用。若运行库加载失败，查看 `com_runtime.error`。若某种文件处理失败，查看报告中该文件的 `error` 和复核提示。
 
 ## 检查与交付
 

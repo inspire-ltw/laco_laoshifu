@@ -5,7 +5,6 @@ import argparse
 from datetime import datetime, timezone
 import hashlib
 import json
-import os
 from pathlib import Path
 import posixpath
 import shutil
@@ -17,7 +16,7 @@ import zipfile
 from xml.etree import ElementTree as ET
 
 SKILL = Path(__file__).resolve().parents[1]
-NATIVE_WORKER = SKILL / 'scripts/office_worker.ps1'
+NATIVE_WORKER = SKILL / 'scripts/office_com.py'
 READ_ONLY_NOTICE = '当前安装仅提供 Office 轻体检和对齐预演。生成副本、Logo 或 PDF 请使用 Windows 完整安装包。'
 SUPPORTED = {'.docx': 'word', '.xlsx': 'excel', '.pptx': 'powerpoint'}
 OTHER_OFFICE = {'.doc', '.xls', '.ppt', '.docm', '.xlsm', '.pptm', '.xlsb'}
@@ -72,81 +71,48 @@ def load_profile(path, require_templates=True):
     return profile, width, height
 
 
-def powershell():
-    return shutil.which('pwsh') or shutil.which('powershell')
-
-
 def office_mode():
-    if not NATIVE_WORKER.is_file():
-        return 'read_only'
-    # A manual overlay can leave a worker from an earlier full installation.
+    # The distribution marker takes precedence over leftovers from earlier installations.
     resource_root = SKILL.parent.parent
     if resource_root.name == 'kd' and resource_root.parent.name == 'references':
         manifest = resource_root.parent.parent / 'bundle-manifest.json'
-        if manifest.is_file() and read_json(manifest).get('distribution') == 'plaza':
-            return 'read_only'
-    return 'full'
+        if manifest.is_file():
+            distribution = read_json(manifest).get('distribution')
+            if distribution in {'plaza', 'full'}:
+                return 'read_only' if distribution == 'plaza' else 'full'
+    return 'full' if NATIVE_WORKER.is_file() else 'read_only'
 
 
-def powershell_execution_policy(shell):
-    if not shell:
-        return None
-    # Python can inherit another PowerShell edition's module path.
-    command = ("Import-Module (Join-Path $PSHOME "
-               "'Modules/Microsoft.PowerShell.Security/Microsoft.PowerShell.Security.psd1') -ErrorAction Stop\n"
-               r"Microsoft.PowerShell.Security\Get-ExecutionPolicy")
+def com_command(*arguments):
+    return [sys.executable, '-I', '-B', '-X', 'utf8', str(NATIVE_WORKER), *map(str, arguments)]
+
+
+def probe_com():
+    if not NATIVE_WORKER.is_file():
+        return {'available': False, 'error': 'Full installation is missing the Office COM worker.'}
     try:
-        result = subprocess.run([shell, '-NoLogo', '-NoProfile', '-NonInteractive',
-                                 '-Command', command],
-                                capture_output=True, text=True, errors='replace', timeout=10)
-    except (OSError, subprocess.TimeoutExpired):
-        return None
-    if result.returncode:
-        return None
-    return result.stdout.strip() or None
-
-
-def worker_file_view(shell):
-    """Compare the actual worker bytes visible to the two runtimes, without executing it."""
-    if not shell:
-        return None
-    command = """$ErrorActionPreference = 'Stop'
-$bytes = [IO.File]::ReadAllBytes($env:LACO_OFFICE_PROBE_PATH)
-$hash = [Security.Cryptography.SHA256]::Create()
-try {
-    $hex = [BitConverter]::ToString($hash.ComputeHash($bytes)).Replace('-', '')
-    [Console]::WriteLine(('{0} {1}' -f $bytes.Length, $hex))
-}
-finally { $hash.Dispose() }"""
-    python_bytes = NATIVE_WORKER.read_bytes()
-    result = {'status': 'unavailable', 'python_bytes': len(python_bytes),
-              'python_sha256': hashlib.sha256(python_bytes).hexdigest()}
-    try:
-        probe = subprocess.run([shell, '-NoLogo', '-NoProfile', '-NonInteractive', '-Command', command],
-                               env={**os.environ, 'LACO_OFFICE_PROBE_PATH': str(NATIVE_WORKER)},
-                               capture_output=True, text=True, errors='replace', timeout=10)
-    except (OSError, subprocess.TimeoutExpired):
-        return result
-    fields = probe.stdout.split()
-    if probe.returncode == 0 and len(fields) == 2 and fields[0].isdigit() and len(fields[1]) == 64:
-        result.update(powershell_bytes=int(fields[0]), powershell_sha256=fields[1].lower())
-        equal = (result['python_bytes'] == result['powershell_bytes']
-                 and result['python_sha256'] == result['powershell_sha256'])
-        result['status'] = 'match' if equal else 'mismatch'
-    return result
+        result = subprocess.run(com_command('--probe'), capture_output=True, encoding='utf-8',
+                                errors='replace', timeout=15)
+        response = json.loads(result.stdout)
+        if isinstance(response, dict) and isinstance(response.get('available'), bool):
+            if result.returncode == 0 or not response['available']:
+                return response
+        raise ValueError('Unexpected COM probe response')
+    except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
+        return {'available': False, 'error': str(exc)}
 
 
 def doctor(profile_path):
     profile, width, height = load_profile(profile_path, False)
     result = {'platform': sys.platform, 'profile': profile['_path'],
               'approval_status': profile['approval_status'], 'logo_pixels': [width, height],
-              'logo_sha256': digest(profile['logo']), 'office': {}, 'powershell': None,
-              'powershell_execution_policy': None, 'office_mode': office_mode(), 'worker_file_view': None}
+              'logo_sha256': digest(profile['logo']), 'office': {}, 'office_mode': office_mode(),
+              'office_backend': None, 'com_runtime': None,
+              'powershell': None, 'powershell_execution_policy': None, 'worker_file_view': None}
     if sys.platform == 'win32' and result['office_mode'] == 'full':
         import winreg
-        result['powershell'] = powershell()
-        result['powershell_execution_policy'] = powershell_execution_policy(result['powershell'])
-        result['worker_file_view'] = worker_file_view(result['powershell'])
+        result['office_backend'] = 'python_com'
+        result['com_runtime'] = probe_com()
         for kind, prog_id in [('word', 'Word.Application'), ('excel', 'Excel.Application'), ('powerpoint', 'PowerPoint.Application')]:
             try:
                 with winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, prog_id):
@@ -162,15 +128,10 @@ def check_native_host(profile_path):
     info = doctor(profile_path)
     if info['office_mode'] == 'read_only':
         raise ValueError(READ_ONLY_NOTICE)
-    if sys.platform != 'win32' or not info['powershell']:
-        raise ValueError('Native template processing requires Windows, PowerShell and Microsoft Office.')
-    problems = []
-    if info['powershell_execution_policy'] == 'Restricted':
-        problems.append('当前 PowerShell 执行策略为 Restricted，无法运行 Office 处理脚本。')
-    if (info['worker_file_view'] or {}).get('status') == 'mismatch':
-        problems.append('Python 与 PowerShell 读取到的 Office 处理脚本字节不同，详见 doctor 的 worker_file_view。')
-    if problems:
-        raise ValueError(' '.join(problems))
+    if sys.platform != 'win32':
+        raise ValueError('Native Office automation requires Windows and the corresponding desktop Office app.')
+    if not info['com_runtime']['available']:
+        raise ValueError('Office COM runtime unavailable: ' + info['com_runtime']['error'])
 
 
 def validate_package(path):
@@ -340,16 +301,12 @@ def inspect_inputs(inputs, profile_path, recursive=False):
 
 
 def worker(profile, path, kind, temp, width, height, mode='apply', pdf=None, timeout=180):
-    shell = powershell()
-    if not shell:
-        raise ValueError('Native template processing requires PowerShell on PATH.')
     job_path = temp / 'job.json'
     result_path = temp / 'result.json'
     write_json(job_path, {'mode': mode, 'path': str(path), 'format': kind, 'profile': profile,
                           'logo_width': width, 'logo_height': height, 'pdf': str(pdf) if pdf else None})
-    command = [shell, '-NoLogo', '-NoProfile', '-NonInteractive', '-File',
-               str(NATIVE_WORKER), '-JobPath', str(job_path), '-ResultPath', str(result_path)]
-    completed = subprocess.run(command, capture_output=True, encoding='utf-8', errors='replace', timeout=timeout)
+    completed = subprocess.run(com_command(job_path, result_path), capture_output=True, encoding='utf-8',
+                               errors='replace', timeout=timeout)
     if result_path.exists():
         result = read_json(result_path)
         if completed.returncode != 0:
@@ -383,12 +340,25 @@ def create_templates(profile_path):
             if not result['success']:
                 raise ValueError(f'{kind}: {result.get("error")}')
             validate_package(draft)
-            shutil.copy2(draft, destination)
-            # Template previews are review assets, not substitutes for an approved company template.
-            if draft.with_suffix('.pdf').exists():
-                shutil.copy2(draft.with_suffix('.pdf'), destination.with_suffix('.pdf'))
+            preview = draft.with_suffix('.pdf')
+            if not preview.is_file():
+                raise ValueError(f'{kind}: Office did not create the requested template preview.')
+            deliver_copies([(draft, destination), (preview, destination.with_suffix('.pdf'))])
             results.append({'format': kind, 'path': str(destination), **result})
     return results
+
+
+def deliver_copies(files):
+    created = []
+    try:
+        for source, target in files:
+            with source.open('rb') as incoming, target.open('xb') as stream:
+                created.append(target)
+                shutil.copyfileobj(incoming, stream)
+    except OSError:
+        for target in created:
+            target.unlink(missing_ok=True)
+        raise
 
 
 def apply(inputs, output, profile_path, recursive=False, dry_run=False, pdf=False):
@@ -444,15 +414,15 @@ def apply(inputs, output, profile_path, recursive=False, dry_run=False, pdf=Fals
                 if digest(source) != original_hash:
                     raise ValueError('Source changed during processing; output withheld.')
                 destination.parent.mkdir(parents=True, exist_ok=True)
-                # Exclusive creation prevents a late-arriving file from being overwritten.
-                with destination.open('xb') as stream, working.open('rb') as incoming:
-                    shutil.copyfileobj(incoming, stream)
-                record['sha256'] = digest(destination)
-                record['source_sha256'] = original_hash
+                outputs = [(working, destination)]
                 if pdf_path:
                     preview = destination.with_name(destination.name + '.review.pdf')
-                    with preview.open('xb') as stream, pdf_path.open('rb') as incoming:
-                        shutil.copyfileobj(incoming, stream)
+                    outputs.append((pdf_path, preview))
+                output_hash = digest(working)
+                deliver_copies(outputs)
+                record['sha256'] = output_hash
+                record['source_sha256'] = original_hash
+                if pdf_path:
                     record['preview_pdf'] = str(preview)
                 record['status'] = 'processed_needs_visual_review'
         except (OSError, ValueError, subprocess.TimeoutExpired, zipfile.BadZipFile, ET.ParseError) as exc:

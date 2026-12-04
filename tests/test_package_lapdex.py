@@ -115,6 +115,7 @@ class PackagingTests(unittest.TestCase):
             self.assertLessEqual(sum(part.file_size for part in source.infolist()), 30 * package.MIB)
         self.assertEqual(manifest["version"], package.VERSION)
         self.assertEqual(manifest["distribution"], "plaza")
+        self.assertTrue({package.OFFICE_WORKER, package.OFFICE_LIBRARY}.isdisjoint(payload))
         self.assertTrue(all(Path(name).suffix.lower() not in package.WINDOWS_EXECUTABLE_SUFFIXES for name in payload))
         self.assertIn("office_mode: read_only", payload["SKILL.md"].decode())
         self.assertFalse(package.INSTALL_FILES.intersection(payload))
@@ -135,6 +136,9 @@ class PackagingTests(unittest.TestCase):
             package.read_archive(self.rewrite(archive, extra=[(".env", b"")]))
         with self.assertRaisesRegex(ValueError, "Windows executable"):
             package.read_archive(self.rewrite(archive, extra=[("references/new/tool.PS1", b"")]))
+        for file in (package.OFFICE_WORKER, package.OFFICE_LIBRARY):
+            with self.assertRaisesRegex(ValueError, "Full-only Office component"):
+                package.read_archive(self.rewrite(archive, extra=[(file, b"")]))
         with self.assertRaisesRegex(ValueError, r"\.ps1"):
             package.read_archive(ROOT / "dist/laco-laoshifu-plaza-0.3.0.zip")
         old = ROOT / "dist/laco-laoshifu-lapdex-0.2.5.zip"
@@ -143,12 +147,14 @@ class PackagingTests(unittest.TestCase):
     def test_full_to_plaza_upgrade_keeps_inspection_and_disables_native_commands(self):
         skills = self.temp / "skills"
         target = package.install_archive(ROOT / "dist/laco-laoshifu-lapdex-0.3.0.zip", skills)
-        self.assertTrue((target / package.OFFICE_WORKER).is_file())
+        self.assertTrue((target / package.LEGACY_OFFICE_WORKER).is_file())
         personal = target / "notes.txt"
         personal.write_text("keep")
         archive = package.build_archive(self.temp, plaza=True)
         package.install_archive(archive, skills, upgrade=True)
         self.assertFalse((target / package.OFFICE_WORKER).exists())
+        self.assertFalse((target / package.LEGACY_OFFICE_WORKER).exists())
+        self.assertFalse((target / package.OFFICE_LIBRARY).exists())
         self.assertEqual(personal.read_text(), "keep")
         # A stale unmanaged file from manual unpacking must not enable a native task.
         (target / package.OFFICE_WORKER).write_text("# stale")
@@ -159,6 +165,7 @@ class PackagingTests(unittest.TestCase):
         self.assertEqual(diagnosis.returncode, 0, diagnosis.stderr)
         self.assertEqual(json.loads(diagnosis.stdout)["office_mode"], "read_only")
         self.assertIsNone(json.loads(diagnosis.stdout)["powershell"])
+        self.assertIsNone(json.loads(diagnosis.stdout)["office_backend"])
         source = ROOT / "docs/examples/office/before"
         output = self.temp / "proposed"
         for cmd in [("inspect", source), ("apply", source, "--output", output, "--dry-run")]:
@@ -171,6 +178,38 @@ class PackagingTests(unittest.TestCase):
             self.assertIn("完整安装包", result.stderr)
         self.assertFalse(output.exists())
         self.assertEqual(package.read_archive(self.build())[0]["distribution"], "full")
+
+    @unittest.skipUnless(os.name == "nt" and os.environ.get("LACO_TEST_OFFICE_COM") == "1",
+                         "Set LACO_TEST_OFFICE_COM=1 to run with the desktop Office applications")
+    def test_installed_full_package_applies_three_formats_without_powershell(self):
+        skills = self.temp / "技能与 Office"
+        old = ROOT / "dist/laco-laoshifu-lapdex-0.3.1.zip"
+        package.install_archive(old, skills)
+        target = package.install_archive(self.build(), skills, upgrade=True)
+        self.assertFalse((target / package.LEGACY_OFFICE_WORKER).exists())
+        self.assertTrue((target / package.OFFICE_LIBRARY).is_file())
+        inputs = ROOT / "docs/examples/office/before"
+        output = self.temp / "规范化结果"
+        env = dict(os.environ, PATH=str(self.temp / "empty-path"))
+        def run(*args):
+            process = subprocess.run([sys.executable, "-I", "-B", "-X", "utf8", str(target / package.OFFICE_SCRIPT), *map(str, args)],
+                                     cwd=self.temp, env=env, capture_output=True, encoding="utf-8", timeout=150)
+            self.assertEqual(process.returncode, 0, process.stdout + process.stderr)
+            return json.loads(process.stdout)
+        info = run("doctor")
+        self.assertEqual(info["office_backend"], "python_com")
+        self.assertTrue(info["com_runtime"]["available"])
+        before = {p: package.sha256(p.read_bytes()) for p in inputs.iterdir() if p.suffix in {".docx", ".xlsx", ".pptx"}}
+        report = run("apply", inputs, "--output", output, "--pdf")
+        self.assertEqual({r["format"] for r in report["files"]}, {"word", "excel", "powerpoint"})
+        for record in report["files"]:
+            self.assertEqual(record["backend"], "python_com")
+            self.assertTrue(record["content_unchanged"] and record["success"])
+            self.assertEqual(before[Path(record["input"])], record["source_sha256"])
+            self.assertEqual(package.sha256(Path(record["output"]).read_bytes()), record["sha256"])
+            self.assertTrue(Path(record["preview_pdf"]).read_bytes().startswith(b"%PDF-"))
+        self.assertEqual(before, {p: package.sha256(p.read_bytes()) for p in before})
+        self.assertTrue(all(f["status"] == "checked" for f in run("inspect", output)["files"]))
 
     def test_existing_build_and_install_are_preserved(self):
         archive = self.build()

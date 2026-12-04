@@ -8,7 +8,7 @@
 
 面向拉普拉斯光伏业务，为 **Lapdex** 配备专业知识、内部术语和工作方法。安装“拉可老师傅”技能包后，在对话里查清概念、审阅技术材料、编写报告、批量统一 Office 格式。
 
-**[下载技能包](dist/laco-laoshifu-lapdex-0.3.1.zip) · [立即试用](#quick-start) · [老师傅表情包](#stickers) · [看真实效果](#results) · [Lapdex 用户手册](docs/usage.md)**
+**[下载技能包](dist/laco-laoshifu-lapdex-0.3.2.zip) · [立即试用](#quick-start) · [老师傅表情包](#stickers) · [看真实效果](#results) · [Lapdex 用户手册](docs/usage.md)**
 
 ## 能力总览
 
@@ -24,7 +24,7 @@
 - **办杂事**：按指令批量整理 Office 文档、对齐模板和添加 Logo，另存处理结果。
 - **慧表达**，内置海量拉可可表情包，智慧灵动，能按场景和语气选出贴切的一张，让工作交流更有趣。
 
-**Lapdex 主技能 v0.3.1** 集成六类业务工作流和“爱学习”本机私有记忆。广场包可只读检查 Office 文档、预演对齐清单。要实际套用模板、添加 Logo 或导出 PDF，请在获准运行脚本的 Windows 桌面 Office 环境使用完整安装包。[完整安装包](dist/laco-laoshifu-lapdex-0.3.1.zip) · [主技能广场包](dist/laco-laoshifu-plaza-0.3.1.zip) · [表情包广场包](dist/laoshifu-stickers-plaza-0.1.0.zip)
+**Lapdex 主技能 v0.3.2** 集成六类业务工作流和“爱学习”本机私有记忆。广场包可只读检查 Office 文档、预演对齐清单。完整安装包通过 Python 直接调用 Windows 桌面版 Word、Excel 和 PowerPoint，把模板和 Logo 应用于副本，并可同时导出 PDF。[完整安装包](dist/laco-laoshifu-lapdex-0.3.2.zip) · [主技能广场包](dist/laco-laoshifu-plaza-0.3.2.zip) · [表情包广场包](dist/laoshifu-stickers-plaza-0.1.0.zip)
 
 [![懂黑话、懂专业、爱学习、办杂事、慧表达五项能力都围绕光伏知识库展开。互联网公开文档约 39.2 万 tokens，参考专业书籍 8 部，整理专业术语 84 条，内置拉可可表情包 75 张，索引公开专利文献 709 篇。](docs/images/laco-laoshifu-overview.webp)](docs/images/laco-laoshifu-overview.webp)
 
@@ -119,11 +119,11 @@
 
 ### 2. Windows 一键安装
 
-下载并完整解压[当前技能包](dist/laco-laoshifu-lapdex-0.3.1.zip)，双击解压目录中的 `laco-laoshifu/install.bat`。需要已配置可用的 Lapdex CLI，且在终端中能运行 `lapdex`。脚本会切换到自身目录，再将当前目录 `.` 交给 CLI 安装，查看终端中的实际安装结果。
+下载并完整解压[当前技能包](dist/laco-laoshifu-lapdex-0.3.2.zip)，双击解压目录中的 `laco-laoshifu/install.bat`。需要已配置可用的 Lapdex CLI，且在终端中能运行 `lapdex`。脚本会切换到自身目录，再将当前目录 `.` 交给 CLI 安装，查看终端中的实际安装结果。
 
 ### 3. 在 Lapdex 对话中安装本地技能包
 
-下载并完整解压[当前技能包](dist/laco-laoshifu-lapdex-0.3.1.zip)，在 Lapdex 中选择解压目录的上一级作为工作目录，再在对话里输入：
+下载并完整解压[当前技能包](dist/laco-laoshifu-lapdex-0.3.2.zip)，在 Lapdex 中选择解压目录的上一级作为工作目录，再在对话里输入：
 
 ```text
 安装当前工作目录中“./laco-laoshifu”下的 skill
@@ -131,16 +131,16 @@
 
 ### 4. 手动复制安装
 
-下载[当前技能包](dist/laco-laoshifu-lapdex-0.3.1.zip)，将包内完整的 `laco-laoshifu` 文件夹解压到当前 Lapdex 的技能目录。Windows 桌面版默认为 `%LOCALAPPDATA%\lapdex\skills`，指定了 `LAPDEX_HOME` 时使用该目录下的 `skills`。确保安装目录内同时包含 `SKILL.md` 和 `references/`。
+下载[当前技能包](dist/laco-laoshifu-lapdex-0.3.2.zip)，将包内完整的 `laco-laoshifu` 文件夹解压到当前 Lapdex 的技能目录。Windows 桌面版默认为 `%LOCALAPPDATA%\lapdex\skills`，指定了 `LAPDEX_HOME` 时使用该目录下的 `skills`。确保安装目录内同时包含 `SKILL.md` 和 `references/`。
 
 ### 5. 使用源码中的 Python 安装器
 
 获取本仓库源码，在仓库根目录用 Python 3.10+ 执行：
 
 ```powershell
-python scripts/package_lapdex.py --check dist/laco-laoshifu-lapdex-0.3.1.zip
-python scripts/package_lapdex.py --install dist/laco-laoshifu-lapdex-0.3.1.zip --dry-run
-python scripts/package_lapdex.py --install dist/laco-laoshifu-lapdex-0.3.1.zip
+python scripts/package_lapdex.py --check dist/laco-laoshifu-lapdex-0.3.2.zip
+python scripts/package_lapdex.py --install dist/laco-laoshifu-lapdex-0.3.2.zip --dry-run
+python scripts/package_lapdex.py --install dist/laco-laoshifu-lapdex-0.3.2.zip
 ```
 
 自定义技能目录时，在安装命令后添加 `--skills-dir "<目标技能目录>"`（相对路径以执行安装命令时的工作目录为基准）。安装器会校验归档，目标目录已存在时拒绝覆盖。
@@ -181,7 +181,7 @@ python scripts/package_lapdex.py --install dist/laco-laoshifu-lapdex-0.3.1.zip
 | 一批文档需要整理格式 | “用拉可老师傅规范化‘用户选定的材料（待处理）’，按选定模板统一格式、加 Logo，输出到‘用户选定的材料（规范化输出）’，保留原件。” | 规范化文件、逐文件处理与检查报告 |
 | 数据口径需要核对 | “用拉可老师傅检查‘用户选定的材料（批次数据.csv）’的字段、单位、粒度和缺失项，列出可分析内容与待确认口径。” | 数据检查结果、分析边界与依据 |
 
-**运行条件：**需已有 Lapdex，当前会话可读取技能与工作文件。直接阅读随包资料可先体验；运行检索脚本需要 Python 3.10+，Office 批量处理另需 Windows、PowerShell 和对应的 Microsoft Office 桌面应用。详细步骤见[安装与启用](docs/usage.md#install)。
+**运行条件：**需已有 Lapdex，当前会话可读取技能与工作文件。随包资料可直接阅读。运行检索脚本需要 Python 3.10+。Office 批量处理需要完整安装包、Windows 和对应的 Microsoft Office 桌面应用。完整包已内置 COM 运行库。详细步骤见[安装与启用](docs/usage.md#install)。
 
 <a id="results"></a>
 
@@ -249,7 +249,7 @@ Lapdex 通过一个 `laco-laoshifu` 入口，按任务调用六类业务工作�
 - Office 工具保留原有结构；任意 Excel 布局转换、PPT 自由布局重排需要另外处理，复杂版式需复核。
 - 私有记忆保存在本机用户目录，跨会话复用需要助手加载技能并能访问该目录。
 - 当前已有工具与示例；真实岗位的持续使用效果、净节省工时及质量改善仍需试点验证。
-- v0.3.1 广场包移除了旧版误收的 3 个 PowerShell 脚本，并在本地验证了体检与预演。完整安装包在 Windows 桌面 Office 上验证了 Word、Excel、PowerPoint 的模板对齐和 PDF 导出。[验证范围](docs/lapdex.md#verification)
+- v0.3.2 完整包已在命令搜索路径中没有 PowerShell 的环境下实测，Word、Excel 和 PowerPoint 各生成一份带 Logo 的副本和一份 PDF，三份原件的哈希均保持一致。广场包已在本地验证体检与预演。[验证范围](docs/lapdex.md#verification)
 
 [了解六类工作流](docs/usage.md#version) · [浏览专业知识范围](docs/maintenance.md#knowledge)
 
