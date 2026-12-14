@@ -8,7 +8,7 @@
 
 面向拉普拉斯光伏业务，为 **Lapdex** 配备专业知识、内部术语和工作方法。安装“拉可老师傅”技能包后，在对话里查清概念、审阅技术材料、编写报告、批量统一 Office 格式。
 
-**[下载技能包](dist/laco-laoshifu-lapdex-0.4.0.zip) · [立即试用](#quick-start) · [老师傅表情包](#stickers) · [看真实效果](#results) · [Lapdex 用户手册](docs/usage.md)**
+**[下载技能包](dist/laco-laoshifu-lapdex-0.4.1.zip) · [立即试用](#quick-start) · [老师傅表情包](#stickers) · [看真实效果](#results) · [Lapdex 用户手册](docs/usage.md)**
 
 ## 能力总览
 
@@ -16,7 +16,7 @@
 
 知识库参考了 `ref_docs/` 中的 **8 部专业书籍和 1 项光伏标准**。硅片制绒可查《晶体硅太阳电池制造工艺原理》第 5 章，异质结可从《硅基异质结太阳电池物理与器件》第 2 章读起。钙钛矿产业化和光伏系统运维也有对应的书目与章节。 [专业书籍与标准目录](source/references/photovoltaics/README.md)
 
-遇到行话，可以从 **84 条专业术语**中查到解释、适用范围和出处。同一个技能包内置 **75 张原图**，覆盖 **39 种文案**，输入 `【表情包】` 就能按对话语境选图。 [术语表](source/glossary.json) · [表情索引](skills/laoshifu-stickers/references/catalog.md)
+遇到行话，可以从 **84 条专业术语**中查到解释、适用范围和出处。同一个技能包内置 **98 张表情**，覆盖 **51 组表情**，输入 `【表情包】` 就能按对话语境选图。 [术语表](source/glossary.json) · [表情索引](skills/laoshifu-stickers/references/catalog.md)
 
 - **懂黑话**：从业务资料和工作交流中理解网上查不到的内部用语，经确认持续积累，越用越懂你的工作语言。
 - **懂专业**：内置光伏知识库，结合工艺、设备与数据背景查资料、做分析，让判断与产出更贴近实际业务。
@@ -24,9 +24,9 @@
 - **办杂事**：按指令批量整理 Office 文档、对齐模板和添加 Logo，另存处理结果。
 - **慧表达**，内置海量拉可可表情包，智慧灵动，能按场景和语气选出贴切的一张，让工作交流更有趣。
 
-**v0.4.0 只需安装一次。** 一个 `laco-laoshifu` 入口就能查光伏知识、调用 75 张老师傅表情和处理 Office 文档。Windows 上装有对应桌面应用时，还能套用模板、添加 Logo 并导出 PDF。[下载一体安装包](dist/laco-laoshifu-lapdex-0.4.0.zip)
+**v0.4.1 只需安装一次。** 一个 `laco-laoshifu` 入口就能查光伏知识、调用 98 张老师傅表情和处理 Office 文档。Windows 上装有对应桌面应用时，还能套用模板、添加 Logo 并导出 PDF。[下载一体安装包](dist/laco-laoshifu-lapdex-0.4.1.zip)
 
-[![懂黑话、懂专业、爱学习、办杂事、慧表达五项能力都围绕光伏知识库展开。互联网公开文档约 39.2 万 tokens，参考专业书籍 8 部，整理专业术语 84 条，内置拉可可表情包 75 张，索引公开专利文献 709 篇。](docs/images/laco-laoshifu-overview.webp)](docs/images/laco-laoshifu-overview.webp)
+[![懂黑话、懂专业、爱学习、办杂事、慧表达五项能力都围绕光伏知识库展开。互联网公开文档约 39.2 万 tokens，参考专业书籍 8 部，整理专业术语 84 条，内置拉可可表情包 98 张，索引公开专利文献 709 篇。](docs/images/laco-laoshifu-overview.webp)](docs/images/laco-laoshifu-overview.webp)
 
 <a id="explicit-actions"></a>
 
@@ -59,19 +59,21 @@
 
 ## 🔥 最新上线拉可老师傅表情包
 
-用 `【表情包】` 从 75 张原图中找最贴切的一张，覆盖 39 种文案。单发 `【表情包】` 或 `表情包` 时按最近的对话匹配，没有可用语境时用「收到」。也可以指定文案、场景或版本。 [表情索引](skills/laoshifu-stickers/references/catalog.md)
+输入 `【表情包】`，从 98 张表情中选出最贴切的一张。单发 `【表情包】` 或 `表情包` 时按最近的对话匹配，没有可用语境时用「收到」。也可以指定文案、场景或版本。 [表情索引](skills/laoshifu-stickers/references/catalog.md)
 
 | 输入 | 匹配结果 |
 |---|---|
+| `【表情包】收到反馈，马上修改` | 收到马上改 |
+| `【表情包】送一朵花` | 玫瑰 |
 | `【表情包】催大家吃饭` | 干饭提醒小助手 |
 | `太棒了【表情包】` | 特别棒 |
 | `表情包：为你骄傲` | 你是拉普的骄傲（GIF） |
 
-[![老师傅表情包合订本，75 张表情组成的方形矩阵](docs/images/laoshifu-stickers-grid.png)](docs/images/laoshifu-stickers-grid.png)
+[![老师傅表情包合订本，98 张表情组成的方形矩阵](docs/images/laoshifu-stickers-grid.png)](docs/images/laoshifu-stickers-grid.png)
 
-点击查看大图。合订本中的 GIF 使用首帧。
+**v0.4.1 新增 23 张**，包括「收到马上改」、合十、握手、送花和「心平气和」莲花版。点击查看大图。合订本中的 GIF 使用首帧。
 
-安装并启用 `laco-laoshifu` 后即可发送 `【表情包】`。随包的 74 张静态图保留原像素尺寸，另 1 张保留 GIF 动画。[安装步骤](#quick-start) · [原始图片](skills/laoshifu-stickers/assets/)
+安装并启用 `laco-laoshifu` 后即可发送 `【表情包】`。首次搜图时，Python 3.10+ 会把图片解包到本机缓存，之后直接复用。随包的 97 张静态图保留原像素尺寸，另 1 张保留 GIF 动画。[安装步骤](#quick-start) · [原始图片](skills/laoshifu-stickers/assets/)
 
 ## 知识库覆盖范围
 
@@ -109,7 +111,7 @@
 
 ### 2. 用随包安装器安装
 
-下载并解压[一体安装包](dist/laco-laoshifu-lapdex-0.4.0.zip)，在解压目录运行 `python install.py`。Windows 已关联 Python 3.10+ 时也可双击 `install.py`。安装器校验文件后，将主技能和全部资源一次安装到当前 Lapdex profile。升级时保留用户新增文件并备份原目录。
+下载并解压[一体安装包](dist/laco-laoshifu-lapdex-0.4.1.zip)，在解压目录运行 `python install.py`。Windows 已关联 Python 3.10+ 时也可双击 `install.py`。安装器校验文件后，将主技能和全部资源一次安装到当前 Lapdex profile。升级时保留用户新增文件并备份原目录。
 
 ### 3. 在 Lapdex 对话中安装本地文件
 
@@ -128,9 +130,9 @@
 获取本仓库源码，在仓库根目录用 Python 3.10+ 执行：
 
 ```powershell
-python scripts/package_lapdex.py --check dist/laco-laoshifu-lapdex-0.4.0.zip
-python scripts/package_lapdex.py --install dist/laco-laoshifu-lapdex-0.4.0.zip --dry-run
-python scripts/package_lapdex.py --install dist/laco-laoshifu-lapdex-0.4.0.zip
+python scripts/package_lapdex.py --check dist/laco-laoshifu-lapdex-0.4.1.zip
+python scripts/package_lapdex.py --install dist/laco-laoshifu-lapdex-0.4.1.zip --dry-run
+python scripts/package_lapdex.py --install dist/laco-laoshifu-lapdex-0.4.1.zip
 ```
 
 自定义技能目录时，在安装命令后添加 `--skills-dir "<目标技能目录>"`（相对路径以执行安装命令时的工作目录为基准）。安装器会校验归档，目标目录已存在时拒绝覆盖。
@@ -239,7 +241,7 @@ Lapdex 通过一个 `laco-laoshifu` 入口，按任务调用六类业务工作�
 - Office 工具保留原有结构；任意 Excel 布局转换、PPT 自由布局重排需要另外处理，复杂版式需复核。
 - 私有记忆保存在本机用户目录，跨会话复用需要助手加载技能并能访问该目录。
 - 当前已有工具与示例；真实岗位的持续使用效果、净节省工时及质量改善仍需试点验证。
-- v0.4.0 从同一 ZIP 安装后，已在本机 Lapdex 验证技能发现、知识检索和表情资源。Word、Excel、PowerPoint 各生成了一份带 Logo 的副本和一份 PDF，三份原件的哈希保持一致。[验证范围](docs/lapdex.md#verification)
+- v0.4.1 从同一 ZIP 安装后，已在本机 Lapdex 验证技能发现、知识检索和表情资源。Word、Excel、PowerPoint 各生成了一份带 Logo 的副本和一份 PDF，三份原件的哈希保持一致。[验证范围](docs/lapdex.md#verification)
 
 [了解六类工作流](docs/usage.md#version) · [浏览专业知识范围](docs/maintenance.md#knowledge)
 

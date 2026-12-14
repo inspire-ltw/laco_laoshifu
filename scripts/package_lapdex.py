@@ -19,7 +19,7 @@ from package_stickers import SLUG as STICKER_NAME, sticker_payload, validate_sti
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.4.0"
+VERSION = "0.4.1"
 ARCHIVE_NAME = f"{SKILL_NAME}-lapdex-{VERSION}.zip"
 RESOURCE_ROOT = "references/kd"
 INSTALL_FILES = {"install.bat", "install.ps1"}
@@ -130,6 +130,8 @@ def validate_payload(payload: dict[str, bytes], *, plaza=False, version=VERSION)
                      f"{OFFICE_VENDOR}/LICENSE-comtypes.txt", f"{STICKER_ROOT}/SKILL.md", f"{STICKER_ROOT}/references/catalog.md"}
         stickers = {n.removeprefix(STICKER_ROOT + "/"): v for n, v in payload.items() if n.startswith(STICKER_ROOT + "/")}
         if "references/catalog.md" in stickers:
+            if release_number(version) >= (0, 4, 1) and "assets/stickers.bin" not in stickers:
+                raise ValueError("Missing compressed sticker collection")
             validate_stickers(stickers)
     elif not plaza:
         native = {OFFICE_WORKER, OFFICE_LIBRARY} if release_number(version) >= (0, 3, 2) else {LEGACY_OFFICE_WORKER}

@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Build and verify the sticker resources included in the Lapdex release."""
 import argparse
+import json
 from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
 import zipfile
+import zlib
 
 from install_lapdex import is_link, safe_relative
 
@@ -15,6 +17,10 @@ SLUG = "laoshifu-stickers"
 VERSION = "0.1.0"
 SOURCE = REPO_ROOT / "skills" / SLUG
 CATALOG = "references/catalog.md"
+PACK = "assets/stickers.bin"
+RESOLVER = "scripts/sticker.py"
+sys.path.insert(0, str(SOURCE / "scripts"))
+from sticker import digest, read_images
 
 
 def catalog_files(catalog: str) -> set[str]:
@@ -28,7 +34,7 @@ def catalog_files(catalog: str) -> set[str]:
         preferred = safe_relative(columns[2][1:-1])
         names = [preferred]
         if columns[3]:
-            base = re.fullmatch(r"(.+)-[0-9]{2}(\.[a-z]+)", preferred)
+            base = re.fullmatch(r"(.+?)(?:-[0-9]{2})?(\.[a-z]+)", preferred)
             versions = columns[3].split("、")
             if not base or any(not re.fullmatch(r"[0-9]{2}", v) for v in versions):
                 raise ValueError(f"Invalid sticker variants: {row}")
@@ -42,14 +48,20 @@ def catalog_files(catalog: str) -> set[str]:
     return files
 
 
-
 def validate_stickers(payload: dict[str, bytes]) -> int:
     files = catalog_files(payload[CATALOG].decode("utf-8"))
-    expected = {"SKILL.md", CATALOG} | {f"assets/{name}" for name in files}
+    if PACK in payload:
+        expected = {"SKILL.md", CATALOG, PACK, RESOLVER}
+        images = read_images(payload[PACK])
+        if images.keys() != files:
+            raise ValueError("Sticker image files disagree with the catalog")
+    else:
+        expected = {"SKILL.md", CATALOG} | {f"assets/{name}" for name in files}
+        images = {n: payload.get("assets/" + n, b"") for n in files}
     if expected != payload.keys():
         raise ValueError("Sticker image files disagree with the catalog")
     for name in files:
-        header = payload[f"assets/{name}"][:12]
+        header = images[name][:12]
         if name.endswith(".webp") and header[:4] == b"RIFF" and header[8:] == b"WEBP":
             continue
         if name.endswith(".gif") and header[:6] in (b"GIF87a", b"GIF89a"):
@@ -69,6 +81,8 @@ def sticker_payload(source: Path) -> dict[str, bytes]:
         raise ValueError("Source sticker files disagree with the catalog")
     payload = {"SKILL.md": (source / "SKILL.md").read_bytes(),
                CATALOG: catalog.replace(".png`", ".webp`").encode("utf-8")}
+    records = []
+    blocks = []
     for name in sorted(files):
         path = assets / name
         if path.suffix == ".gif":
@@ -82,7 +96,11 @@ def sticker_payload(source: Path) -> dict[str, bytes]:
             name = path.with_suffix(".webp").name
         else:
             raise ValueError(f"Unsupported source sticker: {name}")
-        payload[f"assets/{name}"] = data
+        block = zlib.compress(data)
+        records.append((name, len(block), digest(data)))
+        blocks.append(block)
+    payload[PACK] = json.dumps(records, ensure_ascii=False).encode("utf-8") + b"\n" + b"".join(blocks)
+    payload[RESOLVER] = (SOURCE / RESOLVER).read_bytes()
     validate_stickers(payload)
     return payload
 
