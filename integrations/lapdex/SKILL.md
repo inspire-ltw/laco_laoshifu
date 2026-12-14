@@ -13,7 +13,7 @@ metadata:
 
 # 拉可老师傅
 
-同一个技能内含 KD 知识库、Office 模板和 98 张老师傅表情。按本次任务读取相应资源。
+同一个技能内含 KD 知识库、Office 模板和 100 张老师傅表情。按本次任务读取相应资源。
 
 用户在本轮用 `【表情包】` 或“表情包”发起搜图时，直接读取[表情工作流](references/kd/skills/laoshifu-stickers/SKILL.md)和[表情索引](references/kd/skills/laoshifu-stickers/references/catalog.md)。先匹配指定文案，再结合最近对话匹配语气。在技能根目录运行 `python "references/kd/skills/laoshifu-stickers/scripts/sticker.py" "<索引中的文件名>"`，读取返回的绝对路径，用 `MEDIA:<图片绝对路径>` 显示一张。只请求表情时直接发图。
 

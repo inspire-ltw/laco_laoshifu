@@ -181,7 +181,7 @@
 |---|---|
 | 找不到 `laco-laoshifu` | 核对当前 profile 和实际技能目录；检查目录层级及 `SKILL.md`；等待刷新或重新打开 Lapdex |
 | 已显示技能，但回答很泛 | 在任务中点名“拉可老师傅”，要求先读取随包资料、给出具体出处；核对 `references/kd` 是否完整 |
-| 只看到一个技能 | 知识库、Office 和 98 张表情都由这个入口按需读取 |
+| 只看到一个技能 | 知识库、Office 和 100 张表情都由这个入口按需读取 |
 | 升级后还看到旧的 `laoshifu-stickers` | 这是以前单独安装的表情技能。确认新版主入口能发图后，可在 Lapdex 技能列表中关闭旧入口 |
 | 读取不到文件 | 检查路径基准、文件是否存在，以及当前会话的读取能力；把路径替换为自己的实际路径 |
 | 提示找不到 Python | 检查 `python`、`python3` 或 `py -3` 是否指向 Python 3.10+；暂时可直接阅读随包资料 |
@@ -228,7 +228,7 @@ python (Join-Path $lapdexResourceRoot 'skills\laplace-office-standardize\scripts
 
 ## 8. 本版能力与验证范围
 
-**v0.4.1 通过一个技能入口提供六类工作流**，涵盖业务知识与名称消歧、数据分析、技术文档、程序开发、知识维护和 Office 规范化，还内置了私有记忆和 98 张老师傅表情。知识沉淀和对齐模板保留主动邀约，在用户明确要求或明确接受相应邀约后执行。
+**v0.4.1 通过一个技能入口提供六类工作流**，涵盖业务知识与名称消歧、数据分析、技术文档、程序开发、知识维护和 Office 规范化，还内置了私有记忆和 100 张老师傅表情。知识沉淀和对齐模板保留主动邀约，在用户明确要求或明确接受相应邀约后执行。
 
 <a id="memory"></a>
 
@@ -238,7 +238,7 @@ python (Join-Path $lapdexResourceRoot 'skills\laplace-office-standardize\scripts
 - 查看：“用拉可老师傅查看本项目记忆。”
 - 管理：“把本项目记忆里的报告顺序改成先写背景”“忘掉这条报告顺序约定”或“回退到这条记忆的上一个版本”。
 
-v0.4.1 用同一个 ZIP 在本地 Lapdex 安装后验证了知识检索、98 张表情的索引和 Office 处理。桌面版 Word、Excel 和 PowerPoint 分别生成了带 Logo 的副本和 PDF。[适配与验证记录](lapdex.md#verification)
+v0.4.1 用同一个 ZIP 在本地 Lapdex 安装后验证了知识检索、100 张表情的索引和 Office 处理。桌面版 Word、Excel 和 PowerPoint 分别生成了带 Logo 的副本和 PDF。[适配与验证记录](lapdex.md#verification)
 
 首页和案例页保留的是已有知识与 Office 工具的实际示例，不能作为 Lapdex 实机调用记录，也尚无统计意义上的准确率或工时收益结论。
 

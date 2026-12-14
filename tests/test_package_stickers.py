@@ -16,7 +16,7 @@ class StickerTests(unittest.TestCase):
     def test_all_indexed_variants_exist(self):
         catalog = (stickers.SOURCE / stickers.CATALOG).read_text(encoding="utf-8")
         names = stickers.catalog_files(catalog)
-        self.assertEqual(len(names), 98)
+        self.assertEqual(len(names), 100)
         self.assertEqual(names, {p.name for p in (stickers.SOURCE / "assets").iterdir() if p.is_file()})
         with self.assertRaisesRegex(ValueError, "Duplicate"):
             stickers.catalog_files("| 懂 | 理解 | `28-懂-02.png` | 02 |")

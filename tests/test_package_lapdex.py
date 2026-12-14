@@ -122,7 +122,7 @@ class PackagingTests(unittest.TestCase):
             self.assertIn("SKILL.md", source.namelist())
         nested = {k.removeprefix(package.STICKER_ROOT + "/"): v for k, v in payload.items()
                   if k.startswith(package.STICKER_ROOT + "/")}
-        self.assertEqual(stickers.validate_stickers(nested), 98)
+        self.assertEqual(stickers.validate_stickers(nested), 100)
         self.assertIn("【表情包】", payload["SKILL.md"].decode())
         self.assertIn(package.OFFICE_WORKER, payload)
         self.assertIn(f"{package.OFFICE_VENDOR}/comtypes/client/dynamic.py", payload)

@@ -16,7 +16,7 @@
 
 知识库参考了 `ref_docs/` 中的 **8 部专业书籍和 1 项光伏标准**。硅片制绒可查《晶体硅太阳电池制造工艺原理》第 5 章，异质结可从《硅基异质结太阳电池物理与器件》第 2 章读起。钙钛矿产业化和光伏系统运维也有对应的书目与章节。 [专业书籍与标准目录](source/references/photovoltaics/README.md)
 
-遇到行话，可以从 **84 条专业术语**中查到解释、适用范围和出处。同一个技能包内置 **98 张表情**，覆盖 **51 组表情**，输入 `【表情包】` 就能按对话语境选图。 [术语表](source/glossary.json) · [表情索引](skills/laoshifu-stickers/references/catalog.md)
+遇到行话，可以从 **84 条专业术语**中查到解释、适用范围和出处。同一个技能包内置 **100 张表情**，覆盖 **52 组表情**，输入 `【表情包】` 就能按对话语境选图。 [术语表](source/glossary.json) · [表情索引](skills/laoshifu-stickers/references/catalog.md)
 
 - **懂黑话**：从业务资料和工作交流中理解网上查不到的内部用语，经确认持续积累，越用越懂你的工作语言。
 - **懂专业**：内置光伏知识库，结合工艺、设备与数据背景查资料、做分析，让判断与产出更贴近实际业务。
@@ -24,9 +24,9 @@
 - **办杂事**：按指令批量整理 Office 文档、对齐模板和添加 Logo，另存处理结果。
 - **慧表达**，内置海量拉可可表情包，智慧灵动，能按场景和语气选出贴切的一张，让工作交流更有趣。
 
-**v0.4.1 只需安装一次。** 一个 `laco-laoshifu` 入口就能查光伏知识、调用 98 张老师傅表情和处理 Office 文档。Windows 上装有对应桌面应用时，还能套用模板、添加 Logo 并导出 PDF。[下载一体安装包](dist/laco-laoshifu-lapdex-0.4.1.zip)
+**v0.4.1 只需安装一次。** 一个 `laco-laoshifu` 入口就能查光伏知识、调用 100 张老师傅表情和处理 Office 文档。Windows 上装有对应桌面应用时，还能套用模板、添加 Logo 并导出 PDF。[下载一体安装包](dist/laco-laoshifu-lapdex-0.4.1.zip)
 
-[![懂黑话、懂专业、爱学习、办杂事、慧表达五项能力都围绕光伏知识库展开。互联网公开文档约 39.2 万 tokens，参考专业书籍 8 部，整理专业术语 84 条，内置拉可可表情包 98 张，索引公开专利文献 709 篇。](docs/images/laco-laoshifu-overview.webp)](docs/images/laco-laoshifu-overview.webp)
+[![懂黑话、懂专业、爱学习、办杂事、慧表达五项能力都围绕光伏知识库展开。互联网公开文档约 39.2 万 tokens，参考专业书籍 8 部，整理专业术语 84 条，内置拉可可表情包 100 张，索引公开专利文献 709 篇。](docs/images/laco-laoshifu-overview.webp)](docs/images/laco-laoshifu-overview.webp)
 
 <a id="explicit-actions"></a>
 
@@ -59,7 +59,7 @@
 
 ## 🔥 最新上线拉可老师傅表情包
 
-输入 `【表情包】`，从 98 张表情中选出最贴切的一张。单发 `【表情包】` 或 `表情包` 时按最近的对话匹配，没有可用语境时用「收到」。也可以指定文案、场景或版本。 [表情索引](skills/laoshifu-stickers/references/catalog.md)
+输入 `【表情包】`，从 100 张表情中选出最贴切的一张。单发 `【表情包】` 或 `表情包` 时按最近的对话匹配，没有可用语境时用「收到」。也可以指定文案、场景或版本。 [表情索引](skills/laoshifu-stickers/references/catalog.md)
 
 | 输入 | 匹配结果 |
 |---|---|
@@ -69,11 +69,11 @@
 | `太棒了【表情包】` | 特别棒 |
 | `表情包：为你骄傲` | 你是拉普的骄傲（GIF） |
 
-[![老师傅表情包合订本，98 张表情组成的方形矩阵](docs/images/laoshifu-stickers-grid.png)](docs/images/laoshifu-stickers-grid.png)
+[![老师傅表情包合订本，100 张表情组成的 10×10 方形矩阵](docs/images/laoshifu-stickers-grid.png)](docs/images/laoshifu-stickers-grid.png)
 
-**v0.4.1 新增 23 张**，包括「收到马上改」、合十、握手、送花和「心平气和」莲花版。点击查看大图。合订本中的 GIF 使用首帧。
+**v0.4.1 新增 25 张**，包括「爱岗敬业」「收到马上改」、合十、握手、送花和「心平气和」莲花版。点击查看大图。合订本中的 GIF 使用首帧。
 
-安装并启用 `laco-laoshifu` 后即可发送 `【表情包】`。首次搜图时，Python 3.10+ 会把图片解包到本机缓存，之后直接复用。随包的 97 张静态图保留原像素尺寸，另 1 张保留 GIF 动画。[安装步骤](#quick-start) · [原始图片](skills/laoshifu-stickers/assets/)
+安装并启用 `laco-laoshifu` 后即可发送 `【表情包】`。首次搜图时，Python 3.10+ 会把图片解包到本机缓存，之后直接复用。随包的 99 张静态图保留原像素尺寸，另 1 张保留 GIF 动画。[安装步骤](#quick-start) · [原始图片](skills/laoshifu-stickers/assets/)
 
 ## 知识库覆盖范围
 

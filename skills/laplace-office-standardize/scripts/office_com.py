@@ -21,7 +21,8 @@ APPLICATIONS = {'word': ('Word.Application', 'WINWORD.EXE', 'Documents'),
                 'powerpoint': ('PowerPoint.Application', 'POWERPNT.EXE', 'Presentations')}
 COM_ACCESS_ERRORS = (AttributeError, NameError, OSError)
 if sys.platform == 'win32':
-    COM_ACCESS_ERRORS += (ctypes.COMError,)
+    from _ctypes import COMError
+    COM_ACCESS_ERRORS += (COMError,)
 
 
 def load_com():

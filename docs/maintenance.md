@@ -4,7 +4,7 @@
 
 本页面向维护源码工作区的开发者，保留技能分工、Office处理细节及知识维护命令。Lapdex 安装和日常使用请看[用户手册](usage.md)。下列相对路径命令均在含有 `AGENTS.md`、`source/` 和 `skills/` 的开发工作区根目录运行。
 
-源码工作区包含八个技能，其中 `laplace-learning` 负责私有记忆，`laoshifu-stickers` 提供表情原图和索引。Lapdex v0.4.1 发行包通过一个 ZIP 提供一个入口、六类业务工作流、私有记忆和 98 张老师傅表情。打包、脚本安装及验证范围见 [Lapdex 发行技术说明](lapdex.md)。
+源码工作区包含八个技能，其中 `laplace-learning` 负责私有记忆，`laoshifu-stickers` 提供表情原图和索引。Lapdex v0.4.1 发行包通过一个 ZIP 提供一个入口、六类业务工作流、私有记忆和 100 张老师傅表情。打包、脚本安装及验证范围见 [Lapdex 发行技术说明](lapdex.md)。
 
 [技能分工](#skills) · [Office处理范围](#office) · [知识入口](#knowledge) · [使用命令](#commands) · [目录结构](#structure) · [建设与维护](#roadmap) · [私有记忆](#memory)
 
